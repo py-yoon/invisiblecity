@@ -366,6 +366,9 @@ const man = (n) => num(n); // 만원 단위 숫자
 const houseName = (a) => a.HOUSE_NM.replace(/\s+/g, ' ').trim();
 const lastGeneralDay = (a) => [a.GNRL_RNK2_ETC_AREA_ENDDE, a.GNRL_RNK2_CRSPAREA_ENDDE, a.GNRL_RNK1_ETC_AREA_ENDDE, a.GNRL_RNK1_CRSPAREA_ENDDE]
   .filter(Boolean).sort().at(-1);
+const lastRank1Day = (a) => [a.GNRL_RNK1_ETC_AREA_ENDDE, a.GNRL_RNK1_ETC_GG_ENDDE, a.GNRL_RNK1_CRSPAREA_ENDDE].filter(Boolean).sort().at(-1);
+// 모든 주택형이 1순위에서 마감되면 2순위 접수는 열리지 않는다. 그런 단지는 2순위 날짜를 기다리지 않고 쓴다.
+const resultReady = (a, types, ref) => lastGeneralDay(a) < ref || types.every((t) => t.status === '1순위 마감');
 // 이미 쓴 단지는 글 끝 주석에 남긴 번호로 걸러 낸다. 하루 이틀 건너뛰어도 빠지는 단지가 없다.
 function postedNos(tag, self) {
   const set = new Set();
@@ -391,7 +394,7 @@ async function applyResult(ref) {
   const done = postedNos('청약결과', `청약-결과-${ref}.md`);
   const ann = (await applyApi('ApplyhomeInfoDetailSvc', 'getAPTLttotPblancDetail', { 'RCEPT_ENDDE::GTE': addDays(ref, -10) }))
     .filter((a) => a.HOUSE_SECD === '01' || a.HOUSE_SECD_NM === 'APT')
-    .filter((a) => { const d = lastGeneralDay(a); return d && d >= addDays(ref, -7) && d < ref && !done.has(a.HOUSE_MANAGE_NO); });
+    .filter((a) => { const d = lastGeneralDay(a), d1 = lastRank1Day(a); return d1 && d1 < ref && d >= addDays(ref, -7) && !done.has(a.HOUSE_MANAGE_NO); });
   const items = [];
   for (const a of ann) {
     const cmp = await byNo('ApplyhomeInfoCmpetRtSvc', 'getAPTLttotPblancCmpet', a.HOUSE_MANAGE_NO);
@@ -399,6 +402,7 @@ async function applyResult(ref) {
     const mdl = new Map((await byNo('ApplyhomeInfoDetailSvc', 'getAPTLttotPblancMdl', a.HOUSE_MANAGE_NO)).map((m) => [m.HOUSE_TY, m]));
     const types = [...Map.groupBy(cmp, (r) => r.HOUSE_TY).values()].map(typeResult)
       .sort((x, y) => byTy(x.ty, y.ty)).map((t) => ({ ...t, top: +(mdl.get(t.ty)?.LTTOT_TOP_AMOUNT ?? 0) }));
+    if (!resultReady(a, types, ref)) continue; // 미달이 남아 2순위 접수를 기다리는 단지
     const supply = types.reduce((s, t) => s + t.supply, 0), r1 = types.reduce((s, t) => s + t.r1, 0);
     const short = types.filter((t) => t.status.startsWith('미달')).reduce((s, t) => s + +t.status.match(/\d+/)[0], 0);
     const best = types.reduce((m, t) => (t.rate > m.rate ? t : m));
