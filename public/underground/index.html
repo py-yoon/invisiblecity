@@ -137,6 +137,12 @@ footer a{color:var(--text)}
 #detail p{margin:0;font-size:14px;line-height:1.7;color:#2a2824}
 #detail .src{margin-top:12px;font-size:11.5px;color:var(--dim);line-height:1.6;word-break:break-all}
 #detail .src a{color:var(--mute)}
+#detail .geo{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 11px;border-radius:10px;background:rgba(0,0,0,.04);text-decoration:none;color:inherit;font-size:13px;line-height:1.45}
+#detail .geo:hover{background:rgba(0,0,0,.07)}
+#detail .geo i{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid rgba(0,0,0,.15)}
+#detail .geo span{flex:1;min-width:0}
+#detail .geo small{display:block;color:var(--dim);font-size:11.5px}
+#detail .geo em{flex:none;font-style:normal;font-weight:700;font-size:12px;color:var(--mute)}
 #detail .chk{margin-top:10px;font-size:11.5px;color:#b06a00}
 .open-yes{color:#2e8a12}.open-part{color:#a87a00}.open-no{color:#d0302a}.open-soon{color:#1a6fd6}
 
@@ -226,6 +232,7 @@ footer a{color:var(--text)}
 <script src="data/routes.js"></script>
 <script src="data/links.js"></script>
 <script src="data/subway.js"></script>
+<script src="data/geology.js"></script>
 <script>
 (() => {
 const P = window.PLACES, S = window.STATIONS, M = window.MARKERS;
@@ -250,7 +257,20 @@ const SITES = [
   ['nimby', 'NIMBY MAP', '전국 기피시설 지도', 'https://invisiblecity.co.kr/nimby/'],
   ['spire', 'SPIRE', '세계 최고층 빌딩 도감', 'https://invisiblecity.co.kr/spire/'],
   ['underground', 'UNDERGROUND', '땅 아래 대한민국', 'https://invisiblecity.co.kr/underground/'],
+  ['geology', 'GEOLOGY', '대한민국 돌 지도', 'https://invisiblecity.co.kr/geology/'],
 ];
+
+// 그 자리 지질(돌 지도와 같은 1:25만 수치지질도, data/geology.js)
+const GEO = window.GEO || {};
+const GEO_CLS = { plu: ['심성암', '#e2735f'], vol: ['화산암', '#f3ab5e'], dyk: ['맥암·반암', '#a8456d'], sed: ['퇴적암', '#e6cf78'], met: ['변성암', '#7f92c9'], unc: ['굳지 않은 퇴적층', '#f2ecd6'] };
+const geoHtml = (key, lat, lng) => {
+  const g = GEO[key]; if (!g) return '';
+  const [c, , n, r, ag] = g, k = GEO_CLS[c];
+  const dot = (t) => String(t || '').replace(/\s*,\s*/g, '·');
+  const rock = dot(r && r !== '0' ? r : n);
+  const note = c === 'unc' ? '강이 쌓은 흙·모래층이고, 그 아래에 단단한 암반이 있습니다.' : '지질도에 그려진 이 자리 땅의 돌입니다. 깊은 곳은 다를 수 있습니다.';
+  return `<a class="geo" href="/geology/?at=${lat},${lng}" title="${esc(note)}"><i style="background:${k[1]}"></i><span><b>이 자리 돌</b> ${esc(ag)} ${esc(rock)}<small>${esc(k[0])}${n && dot(n) !== rock ? ' · ' + esc(dot(n)) : ''}</small></span><em>돌 지도 ›</em></a>`;
+};
 document.getElementById('icsites').innerHTML = SITES.map(([k, n, t, h]) => `<li><a href="${h}"${k === 'underground' ? ' aria-current="page"' : ''}><b>${n}</b>${esc(t)}</a></li>`).join('');
 
 // ── 깊이 눈금: 얕은 곳은 거의 직선, 깊은 곳은 로그처럼 줄어드는 asinh 눈금 ──
@@ -435,6 +455,7 @@ function select(id, fromMap) {
     <div class="facts"><span class="depth">${esc(p.depthText)}</span>${p.len ? `<span>${esc(p.len)}</span>` : ''}<span class="${o[1]}">${o[0]}</span></div>
     ${p.span || p.facts || p.routeLen ? `<dl class="mall">${p.span ? `<dt>구간</dt><dd>${esc(p.span)}</dd>` : ''}${p.routeLen ? `<dt>길이</dt><dd>지도 위 선 약 ${p.routeLen >= 1000 ? (p.routeLen / 1000).toFixed(1) + 'km' : p.routeLen + 'm'}${p.routeNote ? ` <small>(${esc(p.routeNote)})</small>` : ''}</dd>` : ''}${(p.facts || []).map((f) => `<dt>·</dt><dd>${esc(f)}</dd>`).join('')}${LINKED.some((b) => b.mall === p.id) ? `<dt>연결</dt><dd>${LINKED.filter((b) => b.mall === p.id).map((b) => `${esc(b.name)}<small title="${esc(LSRC[b.src])}">${b.src === 'user' ? '' : b.src === 'metro' ? '¹' : '²'}</small>`).join(', ')}<br><small>건물은 지도에 흰 네모로 표시. ¹서울교통공사 연결통로 자료 ²OSM</small></dd>` : ''}</dl>` : ''}
     <p>${esc(p.story)}</p>
+    ${geoHtml('p:' + p.id, p.lat, p.lng)}
     ${p.check ? '<div class="chk">확인 중: 일부 수치·위치를 공식 자료와 아직 대조하지 못했습니다.</div>' : ''}
     ${p.src && p.src.length ? `<div class="src">출처 ${p.src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}] ${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' ')}</div>` : ''}`;
   detail.classList.add('show');
@@ -455,7 +476,8 @@ function showStation(i) {
     <div class="facts"><span class="depth">${s.depth > 0 ? '승강장 지하 ' + s.depth + 'm' : '지상역'}</span>${s.railASL != null ? `<span>선로 해발 ${s.railASL > 0 ? '+' : ''}${s.railASL}m</span>` : ''}</div>
     <p>${s.depth > 0 ? `서울 1~8호선 지하역 ${st.length}곳 가운데 ${st.filter((x) => x.depth > s.depth).length + 1}번째로 깊다.` : '고가나 지상으로 지나는 역이다.'}${s.railASL != null && s.railASL < 0 ? ' 선로가 바다 수면보다 낮다.' : ''}</p>
     ${LINKS[s.name] ? `<dl class="mall"><dt>연결</dt><dd>${LINKS[s.name].map(([n, t]) => `${esc(n)}${/겸용/.test(t) ? ` <small>(${esc(t.replace('겸용통로', '출입구 겸용').replace(/[()]/g, ' ').trim())})</small>` : ''}`).join(', ')}<br><small>역과 지하로 바로 이어진 건물·시설</small></dd></dl>` : ''}
-    <div class="src">출처 서울교통공사 역사심도정보(2024-11-04)${LINKS[s.name] ? ', 지하철 연결통로 시설물정보(2026-09-22)' : ''}</div>`;
+    ${geoHtml(`s:${s.name}|${s.line}`, s.lat, s.lng)}
+    <div class="src">출처 서울교통공사 역사심도정보(2024-11-04)${LINKS[s.name] ? ', 지하철 연결통로 시설물정보(2026-09-22)' : ''}${GEO[`s:${s.name}|${s.line}`] ? ', 한국지질자원연구원 1:25만 수치지질도' : ''}</div>`;
   detail.classList.add('show');
   flyTo(s.lat, s.lng, Math.max(map.getZoom(), 14));
   for (const el of ground.querySelectorAll('.sdot.on')) el.classList.remove('on');
@@ -530,6 +552,13 @@ function onScroll() {
 }
 addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(onScroll); }, { passive: true });
 onScroll();
+// 다른 앱(돌 지도)에서 오는 주소: #p=장소id, #s=역이름|호선
+const openHash = () => {
+  const m = decodeURIComponent(location.hash).match(/^#([ps])=(.+)$/); if (!m) return;
+  if (m[1] === 'p') select(m[2], true);
+  else { const [nm, ln] = m[2].split('|'); const i = S.findIndex((s) => s.name === nm && String(s.line) === ln); if (i >= 0) showStation(i); }
+};
+openHash(); addEventListener('hashchange', openHash);
 })();
 </script>
 </body>

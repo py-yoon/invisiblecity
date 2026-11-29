@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>대한민국 돌 지도</title>
+<meta name="description" content="우리 동네 땅은 무슨 돌일까. 한국지질자원연구원 1:25만 수치지질도로 보는 화성암·퇴적암·변성암과 돌의 나이.">
+<meta property="og:title" content="대한민국 돌 지도">
+<meta property="og:description" content="우리 동네 땅은 무슨 돌일까. 화성암·퇴적암·변성암과 돌의 나이를 지도로">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://invisiblecity.co.kr/geology/og.png">
+<meta property="og:url" content="https://invisiblecity.co.kr/geology/">
+<link rel="canonical" href="https://invisiblecity.co.kr/geology/">
+<link rel="icon" href="/favicon.png">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9L5W7TM5G2"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-9L5W7TM5G2');
+</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{
+  --bg:#fbfaf6; --panel:rgba(255,255,255,.95); --line:rgba(20,18,15,.12); --text:#1b1a17; --mute:#5f5a52; --dim:#948d82;
+  --accent:#b5446e; --icbar:28px; --side:400px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+#side{position:fixed;top:var(--icbar);left:0;bottom:0;width:var(--side);overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);z-index:5}
+#mapwrap{position:fixed;top:var(--icbar);left:var(--side);right:0;bottom:0;background:#dfe6ea}
+#map{position:absolute;inset:0}
+.pad{padding:22px 22px 0}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
+h1{margin:6px 0 8px;font-size:28px;line-height:1.2;letter-spacing:-.02em}
+.lede{margin:0;color:var(--mute);font-size:14.5px;line-height:1.65;word-break:keep-all}
+.search{position:relative;display:flex;gap:6px;margin:16px 22px 0}
+.search input{flex:1;min-width:0;border:1px solid rgba(20,18,15,.22);border-radius:10px;padding:10px 12px;font:inherit;font-size:14.5px;background:#fff;color:var(--text)}
+.search input:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
+.search button{border:0;border-radius:10px;padding:0 16px;background:var(--text);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#results{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.16)}
+#results li{padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.4}
+#results li:hover,#results li[aria-selected=true]{background:#f1eee6}
+#results li small{display:block;color:var(--dim);font-size:12px}
+#results li.msg{cursor:default;color:var(--mute)}
+.tabs{display:flex;gap:4px;margin:18px 22px 0;padding:4px;background:#efece4;border-radius:10px}
+.tabs button{flex:1;border:0;background:none;padding:8px 0;border-radius:7px;font:inherit;font-size:14px;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.legend{list-style:none;margin:12px 0 0;padding:0 14px}
+.legend li{display:grid;grid-template-columns:18px 1fr auto;gap:2px 10px;align-items:start;padding:9px 8px;border-radius:9px;cursor:pointer}
+.legend li:hover{background:#f1eee6}
+.legend li.off{opacity:.38}
+.legend .sw{width:18px;height:18px;border-radius:5px;margin-top:1px;border:1px solid rgba(0,0,0,.12)}
+.legend b{font-size:14.5px}
+.legend .pct{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.legend .d{grid-column:2/4;font-size:12.5px;color:var(--mute);line-height:1.5;word-break:keep-all}
+.legend .yr{font-size:12px;color:var(--dim);font-weight:500;margin-left:6px}
+.hint{margin:4px 22px 0;font-size:12px;color:var(--dim)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 22px 0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--text)}
+.btn:hover{border-color:rgba(20,18,15,.3)}
+.btn.on{background:var(--text);color:#fff;border-color:var(--text)}
+h2{margin:28px 22px 4px;font-size:16px}
+.lines{list-style:none;margin:12px 22px 0;padding:0;display:grid;gap:7px}
+.lines li{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.55;color:var(--mute);word-break:keep-all}
+.lines svg{flex:none;margin-top:5px}
+.lines b{color:var(--text);font-weight:600;margin-right:3px}
+.spots{display:flex;flex-wrap:wrap;gap:6px;margin:8px 22px 0}
+.spots .btn{font-weight:500}
+.kinds{margin:8px 22px 0;display:grid;gap:10px}
+.kinds div{font-size:13.5px;line-height:1.65;color:var(--mute);word-break:keep-all}
+.kinds b{color:var(--text)}
+.src{margin:28px 22px 32px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;line-height:1.7;color:var(--dim);word-break:keep-all}
+#card{position:absolute;left:16px;bottom:16px;width:min(360px,calc(100% - 32px));background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:16px 18px 16px;box-shadow:0 16px 40px rgba(0,0,0,.18);display:none;z-index:3}
+#card.show{display:block}
+#card .x{position:absolute;right:10px;top:8px;border:0;background:none;font-size:22px;line-height:1;color:var(--dim);cursor:pointer;padding:4px}
+#card .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 9px 3px 7px;border-radius:999px;background:#f1eee6}
+#card .tag i{width:10px;height:10px;border-radius:3px}
+#card h3{margin:8px 26px 2px 0;font-size:19px;line-height:1.35;word-break:keep-all}
+#card .rock{font-size:14px;color:var(--mute);margin-bottom:10px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:13.5px}
+#card dt{color:var(--dim)}
+#card dd{margin:0}
+#card p{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--mute);word-break:keep-all}
+.fact{margin:8px 22px 0;font-size:13.5px;line-height:1.65;color:var(--mute);word-break:keep-all}
+.kindf{display:flex;flex-wrap:wrap;gap:6px;margin:12px 22px 0}
+.kindf .btn{display:inline-flex;align-items:center;gap:6px;font-weight:500;opacity:.45}
+.kindf .btn.on{background:#fff;color:var(--text);border-color:rgba(20,18,15,.3);opacity:1}
+.kindf i{width:10px;height:10px;border-radius:50%;border:1px solid #1f1b18}
+.kindf span{color:var(--dim);font-size:12px}
+#card p.sd{display:block}
+#card p.sd a{font-weight:600}
+#card .ug{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+#card .ug b{display:block;font-size:12px;color:var(--dim);font-weight:600;margin-bottom:4px}
+#card .ug a{display:block;padding:4px 0;text-decoration:none;font-weight:600}
+#card .ug a:hover{color:var(--accent)}
+#card .ug span{font-weight:400;color:var(--mute);font-size:12.5px}
+#loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;color:var(--mute);background:var(--panel);padding:10px 16px;border-radius:999px;z-index:2}
+.maplibregl-ctrl-attrib{font-size:10.5px}
+/* 공통 띠(invisiblecity/shared/icbar.mjs 생성본) */
+.icbar{position:fixed;top:0;left:0;right:0;z-index:10000;display:flex;align-items:center;gap:10px;height:28px;margin:0;padding:0 16px;box-sizing:border-box;background:#111;color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",Pretendard,"Malgun Gothic",sans-serif;letter-spacing:0;-webkit-font-smoothing:antialiased}
+.icbar a{color:inherit;text-decoration:none}
+.icbar-home{display:inline-flex;align-items:center;gap:7px;font-weight:800;letter-spacing:.06em}
+.icbar-home::before{content:"";width:8px;height:8px;background:#ff8eb5}
+.icbar-sub{color:#9a9a9a;font-weight:500}
+.icbar-more{position:relative;margin-left:auto}
+.icbar-more summary{display:block;cursor:pointer;list-style:none;padding:8px 0;font-weight:800;letter-spacing:.06em}
+.icbar-more summary::-webkit-details-marker{display:none}
+.icbar-more summary::after{content:" \25BE"}
+.icbar-more ul{position:absolute;right:-16px;top:28px;margin:0;padding:6px;list-style:none;background:#111;border-radius:0 0 10px 10px;min-width:236px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.icbar-more li{margin:0;padding:0}
+.icbar-more li a{display:flex;align-items:baseline;gap:8px;padding:9px 10px;border-radius:6px;font-weight:500;line-height:1.2}
+.icbar-more li a:hover,.icbar-more li a:focus-visible{background:#2a2a2a}
+.icbar-more li b{min-width:78px;font-weight:800;letter-spacing:.04em}
+.icbar-more li a[aria-current]{color:#ff8eb5}
+@media (max-width:820px){
+  :root{--map-h:56vh}
+  .icbar-sub{display:none}
+  #mapwrap{left:0;height:var(--map-h);bottom:auto}
+  #side{top:calc(var(--icbar) + var(--map-h));width:auto;right:0;border-right:0;border-top:1px solid var(--line)}
+  .pad{padding-top:16px}
+  h1{font-size:23px}
+  #card{left:10px;bottom:10px;width:calc(100% - 20px);padding:13px 15px}
+  #card h3{font-size:17px}
+  #card p{display:none}
+}
+@media print{.icbar{display:none}}
+</style>
+</head>
+<body>
+<nav class="icbar" aria-label="invisiblecity"><a class="icbar-home" href="https://invisiblecity.co.kr/">INVISIBLECITY</a><span class="icbar-sub">보이지 않는 도시연구소</span><details class="icbar-more"><summary>SITES</summary><ul id="icbar-sites"></ul></details></nav>
+
+<div id="mapwrap"><div id="map"></div><div id="loading">지질도를 불러오는 중…</div>
+  <div id="card" role="dialog" aria-live="polite"><button class="x" aria-label="닫기">×</button><div id="cardbody"></div></div>
+</div>
+
+<aside id="side">
+  <div class="pad">
+    <div class="kicker">GEOLOGY</div>
+    <h1>대한민국 돌 지도</h1>
+    <p class="lede">흙과 건물 아래, 우리 땅을 받치고 있는 돌을 색으로 칠했습니다. 지도를 누르면 그 자리 땅이 무슨 돌인지, 언제 만들어졌는지 알려 줍니다.</p>
+  </div>
+  <form class="search" id="search" role="search" autocomplete="off">
+    <input id="q" type="search" placeholder="주소나 장소 이름 (예: 종로구 세종대로 175, 판교역)" aria-label="주소나 장소 검색" enterkeyhint="search">
+    <button type="submit">찾기</button>
+    <ul id="results" hidden></ul>
+  </form>
+  <div class="tabs" role="group" aria-label="색칠 기준">
+    <button data-mode="c" aria-pressed="true">돌의 종류</button>
+    <button data-mode="a" aria-pressed="false">돌의 나이</button>
+  </div>
+  <ul class="legend" id="legend"></ul>
+  <p class="hint">항목을 누르면 그 돌만 남겨 볼 수 있습니다. 비율은 지도에 그려진 땅 넓이 기준.</p>
+  <div class="row">
+    <button class="btn" id="locate">내 위치의 돌</button>
+    <button class="btn on" id="faults" aria-pressed="true">단층 선</button>
+  </div>
+  <ul class="lines">
+    <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#2b2320" stroke-width="2"/></svg><span><b>단층</b> 땅이 끊어져 양쪽이 어긋난 자리. 지진은 이런 틈을 따라 일어납니다. 한쪽이 다른 쪽 위로 밀려 올라탄 드러스트(충상단층)도 포함합니다.</span></li>
+    <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#2b2320" stroke-width="2" stroke-dasharray="5 3"/></svg><span><b>추정 단층</b> 흙이나 물에 덮여 직접 보이지 않지만 있을 것으로 짐작한 단층.</span></li>
+    <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="rgba(40,30,20,.45)" stroke-width="1"/></svg><span><b>지층 경계</b> 돌의 종류나 나이가 바뀌는 선. 확대하면 보입니다.</span></li>
+    <li><svg width="30" height="10" aria-hidden="true"><line x1="1" y1="5" x2="29" y2="5" stroke="#111" stroke-width="3"/></svg><span><b>굵은 테두리</b> 지금 고른 칸.</span></li>
+  </ul>
+
+  <h2>이런 곳은 무슨 돌일까</h2>
+  <div class="spots" id="spots"></div>
+
+  <h2>공룡 발자국과 지질 명소</h2>
+  <p class="fact" id="dino-fact"></p>
+  <div class="row">
+    <button class="btn" id="dino-go">공룡 산지만 보기</button>
+    <button class="btn" id="sites-all">명소 모두 보기</button>
+  </div>
+  <div class="kindf" id="kinds"></div>
+  <p class="hint">지도의 점을 누르면 그 명소와 그 자리 돌을 보여 줍니다. 지형·화석·동굴 천연기념물과 국가지질공원 지질명소를 모았습니다.</p>
+
+  <h2>돌은 세 갈래로 나뉩니다</h2>
+  <div class="kinds">
+    <div><b>화성암</b> 뜨거운 마그마가 식어 굳은 돌. 땅속 깊은 곳에서 천천히 식으면 알갱이가 굵은 화강암 같은 <b>심성암</b>이 되고, 화산으로 땅 위에 나와 빨리 식으면 현무암·안산암 같은 <b>화산암</b>이 됩니다.</div>
+    <div><b>퇴적암</b> 강과 바다에 쌓인 자갈·모래·진흙, 조개껍데기가 눌리고 굳은 돌. 층층이 결이 보이고 화석이 들어 있기도 합니다. 사암·셰일·역암·석회암이 여기에 듭니다.</div>
+    <div><b>변성암</b> 이미 있던 돌이 땅속 깊은 곳의 높은 열과 압력을 받아 성질이 바뀐 돌. 줄무늬가 진 편마암, 얇게 쪼개지는 편암·천매암이 대표적입니다. 우리나라에서 가장 오래된 돌들이 대부분 이 갈래입니다.</div>
+    <div><b>굳지 않은 퇴적층</b>은 아직 돌이 되지 못한 강가의 모래·자갈·진흙이고, <b>매립지</b>는 사람이 메운 땅입니다.</div>
+  </div>
+
+  <div class="src">
+    지질 자료: 한국지질자원연구원, 「수치지질도_25만축척_전국」(2002, 데이터 1.9판), <a href="https://doi.org/10.22747/data.20231227.5375" target="_blank" rel="noopener">doi:10.22747/data.20231227.5375</a>, <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ko" target="_blank" rel="noopener">CC BY-NC 4.0</a>. 화면에 맞게 경계선을 단순하게 줄이고 암석을 갈래로 묶었습니다.<br>
+    1:25만 지도라 경계는 수백 m쯤 어긋날 수 있고, 땅 겉에 드러난 돌을 기준으로 합니다. 공사·답사에는 1:5만 지질도와 시추 자료를 보세요.<br>
+    지질 명소: 국가유산청 국가유산 공개 API(지구과학 분야 천연기념물·명승, 설명 앞부분 인용), 국립공원공단 「국가지질공원 지질명소」(2024-09-23, 공공데이터포털). 좌표가 없는 몇 곳은 OpenStreetMap 지명 검색으로 어림했습니다.<br>
+    주소 검색: <a href="https://nominatim.openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap Nominatim</a>. 찾은 위치는 대략일 수 있습니다.<br>
+    바탕 지도: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © OpenMapTiles © OpenStreetMap 기여자.<br>
+    함께 보기: <a href="/underground/">땅 아래 대한민국</a>
+  </div>
+</aside>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
