@@ -59,3 +59,10 @@
 - hyundai-card-design-library-choi-wook: 중정을 "ㄷ자"로 적었으나 장소 소개 자료에는 "ㅁ자형 중정"으로 나옴. 2026년 3월 30일부터 임시 휴관이라는 visitingInfo.hours, 원설계가 유태용의 서미갤러리(2000)라는 내용은 웹에서 확인하지 못함.
 - sulwhasoo-house-bukchon-choi-wook: 휴무일(매주 월요일, 공휴일)은 웹에서 확인하지 못함.
 - choi-wook(architects.ts): awards에 "한국건축가협회상 베스트 7", "김수근문화상", "서울시 건축상"이 있으나 웹에서 확인하지 못함. 웹으로 확인된 수상은 2014 김종성 건축상, 현대카드 디자인 라이브러리 2013 DFAA 대상.
+
+## 국내-건축가-민현준
+
+지도 데이터 점검 (architectures.ts mmca-seoul, architects.ts mihn-hyun-jun):
+- "서울시 건축상 대상"(keyHighlights, culturalSignificance, awards): 웹에서 확인되지 않음. 건축도시공간 아카이브 수상현황에는 한국건축문화대상 대상과 한국건축가협회상만 있다.
+- "한국건축가협회 베스트 7"은 제37회 한국건축가협회상(2014)으로 확인.
+- 지도에 오른 민현준 건물이 1곳뿐이라 3~5곳 기준을 채우지 못함.
