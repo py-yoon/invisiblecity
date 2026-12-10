@@ -28,6 +28,18 @@ const md = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
 const ymd = (d) => `${d.slice(0, 4)}년 ${md(d)}`;
 const nowKst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19) + '+09:00';
 
+// 「**단지(블록)**이다」처럼 닫는 ** 앞이 문장부호이고 뒤가 한글이면 CommonMark가 굵게로 안 본다. 그런 쌍만 <strong>으로 바꾼다.
+const isP = (c) => !!c && /[\p{P}\p{S}]/u.test(c);
+const isW = (c) => !c || /\s/u.test(c);
+const fixBold = (text) => text.replace(/\*\*(\S(?:.*?\S)?)\*\*/g, (m, inner, s, str) => {
+  const prev = str[s - 1], next = str[s + m.length];
+  const ok = (!isP(inner[0]) || isW(prev) || isP(prev)) && (!isP(inner.at(-1)) || isW(next) || isP(next));
+  return ok ? m : `<strong>${inner}</strong>`;
+});
+// 블로그 표기: "위치: 서울" → "위치 : 서울". HTML 태그(중복 방지 주석 포함)·코드·링크 주소는 그대로 둔다.
+const fixColon = (text) => text.split(/(<[^>]*>|`[^`]*`|\]\([^)]*\)|https?:\/\/\S+)/)
+  .map((t, i) => (i % 2 ? t : t.replace(/([^\s:]):(?=\s|$)/gm, '$1 :'))).join('');
+
 // DRAFT=1 이면 초안(draft: true)으로 쓴다. 운영 사이트에는 안 나오고 pnpm dev 에서만 보인다.
 const draft = process.env.DRAFT === '1';
 function writePost({ slug, title, categories, tags, description, body }) {
@@ -45,7 +57,7 @@ function writePost({ slug, title, categories, tags, description, body }) {
   const file = path.join(POSTS, `${slug}.md`);
   // 물결표(~)가 한 문단에 둘 이상이면 마크다운이 그 사이를 취소선으로 바꾼다. 링크 주소 안만 빼고 이스케이프한다.
   const safe = body.trim().split(/(\]\([^)]*\))/).map((t, i) => (i % 2 ? t : t.replace(/~/g, '\\~'))).join('');
-  fs.writeFileSync(file, `${fm}\n${safe}\n`);
+  fs.writeFileSync(file, `${fm}\n${fixColon(fixBold(safe))}\n`);
   console.log(`썼다: ${path.relative(ROOT, file)}`);
 }
 
