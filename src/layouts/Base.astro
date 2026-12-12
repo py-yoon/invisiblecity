@@ -99,7 +99,7 @@ const menu: [string, MenuItem[]][] = [
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
-    {jsonld.length > 0 && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld.length === 1 ? jsonld[0] : { '@context': 'https://schema.org', '@graph': jsonld })} />}
+    {jsonld.length > 0 && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld.length === 1 ? jsonld[0] : { '@context': 'https://schema.org', '@graph': jsonld }).replace(/</g, '\\u003c')} />}
     <style is:inline set:html={['Regular:400', 'Medium:500', 'SemiBold:600', 'Bold:700', 'Black:900'].map((f) => {
       const [name, weight] = f.split(':');
       return `@font-face{font-family:Poppins;font-weight:${weight};font-style:normal;font-display:swap;src:url('${url(`/fonts/Poppins-${name}.woff2`)}') format('woff2')}`;

@@ -457,7 +457,7 @@ function select(id, fromMap) {
     <p>${esc(p.story)}</p>
     ${geoHtml('p:' + p.id, p.lat, p.lng)}
     ${p.check ? '<div class="chk">확인 중: 일부 수치·위치를 공식 자료와 아직 대조하지 못했습니다.</div>' : ''}
-    ${p.src && p.src.length ? `<div class="src">출처 ${p.src.map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}] ${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' ')}</div>` : ''}`;
+    ${p.src && p.src.length ? `<div class="src">출처 ${p.src.filter(u => /^https?:\/\//i.test(u)).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">[${i + 1}] ${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' ')}</div>` : ''}`;
   detail.classList.add('show');
   for (const el of items) el.classList.toggle('sel', el.dataset.id === id);
   for (const k of Object.keys(pins)) setPin(k, k === id ? 'sel' : '');

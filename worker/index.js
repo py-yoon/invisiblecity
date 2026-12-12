@@ -1,5 +1,19 @@
 // invisiblecity.co.kr Worker: 블로그 정적 파일은 그대로 내보내고(ASSETS),
 // /nimby/·/factory/ 아래 요청만 각 앱(같은 계정의 정적 Worker)으로 넘겨 같은 도메인에서 보이게 한다.
+// 블로그 정적 파일의 같은 헤더는 public/_headers 에 있다. 새 CDN·지도·광고 출처를 쓰면 두 곳의 CSP 에 더한다.
+const SECURITY = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Content-Security-Policy': "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.googletagmanager.com https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.gstatic.com https://*.google-analytics.com https://*.adtrafficquality.google https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://static.cloudflareinsights.com https://*.naver.com https://*.naver.net https://*.pstatic.net https://*.vworld.kr; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+};
+const secure = (res) => {
+  const out = new Response(res.body, res);
+  for (const k in SECURITY) out.headers.set(k, SECURITY[k]);
+  return out;
+};
+
 const APPS = [
   // SPIRE(/spire)와 건축, 걷다(/architect)는 2026-11-16부터 이 Worker 를 거치지 않는다:
   // 각자의 Worker(worlds-tallest, archi2)가 경로 라우트로 바로 받는다.
@@ -36,7 +50,8 @@ export default {
     if (!app.keepPrefix && url.pathname === app.prefix) {
       return Response.redirect(`${url.origin}${app.prefix}/${url.search}`, 301);
     }
-    let path = app.keepPrefix ? url.pathname : url.pathname.slice(app.prefix.length);
+    // 겹친 빗금(/factory//example.com/)이 아래 new URL 에서 다른 호스트로 읽히지 않게 하나로 줄인다.
+    let path = (app.keepPrefix ? url.pathname : url.pathname.slice(app.prefix.length)).replace(/^\/+/, '/');
     // 정적 Worker 는 주소를 Vercel 때와 같게 두려고(.html 그대로) html_handling 을 꺼 두었다. 폴더 주소만 여기서 index.html 로 잇는다.
     if (app.binding && path.endsWith('/')) path += 'index.html';
     const upstream = new URL(path + url.search, app.origin);
@@ -45,7 +60,7 @@ export default {
     headers.set('x-forwarded-host', url.host);
     headers.set('x-forwarded-proto', 'https');
     // binding 이 있는 앱은 같은 계정의 다른 Worker 를 서비스 바인딩으로 직접 부른다(wrangler.jsonc services).
-    const res = await (app.binding ? env[app.binding] : globalThis).fetch(upstream, {
+    const res = await env[app.binding].fetch(upstream, {
       method: request.method,
       headers,
       body: ['GET', 'HEAD'].includes(request.method) ? undefined : request.body,
@@ -54,11 +69,11 @@ export default {
 
     // Vercel이 돌려주는 리다이렉트 주소를 블로그 도메인 기준으로 바꾼다.
     const location = res.headers.get('location');
-    if (!location) return res;
+    if (!location) return secure(res);
     const target = new URL(location, app.origin);
-    if (target.origin !== app.origin) return res;
+    if (target.origin !== app.origin) return secure(res);
     const out = new Response(res.body, res);
     out.headers.set('location', `${url.origin}${app.keepPrefix ? '' : app.prefix}${target.pathname}${target.search}`);
-    return out;
+    return secure(out);
   },
 };

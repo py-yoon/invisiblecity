@@ -1,0 +1,7 @@
+# 블로그 정적 파일용 보안 헤더. /nimby·/factory 는 worker/index.js 의 SECURITY 가 같은 값을 붙인다.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000
+  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https://www.googletagmanager.com https://*.googlesyndication.com https://*.google.com https://*.doubleclick.net https://*.gstatic.com https://*.google-analytics.com https://*.adtrafficquality.google https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com https://static.cloudflareinsights.com https://*.naver.com https://*.naver.net https://*.pstatic.net https://*.vworld.kr; object-src 'none'; base-uri 'self'; frame-ancestors 'self'

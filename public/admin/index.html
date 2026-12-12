@@ -2,12 +2,16 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>글쓰기 - invisiblecity</title>
-    <link href="config.yml" type="application/yaml" rel="cms-config-url" />
+    <title>글쓰기 주소가 바뀌었습니다</title>
   </head>
   <body>
-    <script src="https://unpkg.com/@sveltia/cms@0.256.1/dist/sveltia-cms.js"></script>
+    <p>글쓰기 화면은 <a href="https://admin.invisiblecity.co.kr/">admin.invisiblecity.co.kr</a> 로 옮겼습니다.</p>
+    <script>
+      // 이 주소에 남아 있던 편집기 로그인 정보(GitHub 토큰)를 지우고 새 주소로 보낸다.
+      try { Object.keys(localStorage).filter(function (k) { return /sveltia|decap|netlify-cms/i.test(k); }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+      try { indexedDB.databases().then(function (l) { l.forEach(function (d) { if (/sveltia/i.test(d.name)) indexedDB.deleteDatabase(d.name); }); }); } catch (e) {}
+      location.replace('https://admin.invisiblecity.co.kr/');
+    </script>
   </body>
 </html>

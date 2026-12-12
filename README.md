@@ -5,7 +5,7 @@
 - 글: `src/content/posts/*.md` (프런트매터 + 마크다운)
 - 도구·지도 페이지: `src/content/pages/*.html` (원본 HTML 그대로)
 - 이미지: `public/uploads/` (워드프레스 경로 유지)
-- 글쓰기: `/admin/` (Sveltia CMS, GitHub 로그인 → main에 커밋 → 자동 배포)
+- 글쓰기: https://admin.invisiblecity.co.kr/ (`admin-site/`, 따로 배포하는 Worker — 설정을 바꾸면 `npx wrangler@4 deploy -c admin-site/wrangler.jsonc`. Sveltia CMS, GitHub 로그인 → main에 커밋 → 자동 배포)
 
 ## 명령
 
