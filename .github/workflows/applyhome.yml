@@ -45,8 +45,12 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: |
-          if [ "${{ inputs.week }}" = "true" ] || [ "$(TZ=Asia/Seoul date +%u)" = 1 ]; then
+          if [ "${{ inputs.week }}" = "true" ]; then
             node scripts/digest.mjs applyhome-week ${{ inputs.date }}
+          else
+            # 예약 실행은 몇 시간~하루 늦게 돌아 월요일을 놓친다 → 이번 주 월요일 글이 없으면 그 날짜로 만든다
+            mon=$(TZ=Asia/Seoul date -d "-$(( $(TZ=Asia/Seoul date +%u) - 1 )) days" +%F)
+            [ -f "src/content/posts/분양-일정-$mon.md" ] || node scripts/digest.mjs applyhome-week "$mon"
           fi
 
       - name: 커밋·푸시
