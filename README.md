@@ -26,6 +26,8 @@ invisiblecity.co.kr·www가 이 Worker에 연결되어 있다. `_redirects`가 �
 - 월: 매달 첫 월요일 지난달 재개발 단계 변화 / 그 밖의 월요일 자치구 정비사업 현황(`gu next`)
 - 수: 홀수 주 서울 대장아파트(`apt next`) / 짝수 주 산업용지 공급 공고
 - 금: 홀수 주 국내 건축가 / 짝수 주 해외 건축가 (`claude -p`가 조사해 작성, 끝에 '작성 메모' 주석으로 확인 못 한 사실을 남김)
+
+건축가 글에는 '건축, 걷다' 지도로 가는 링크와 카드가 자동으로 붙는다(제목의 건축가 이름으로 찾음, `src/lib/architect-links.ts`). 지도에 건물이 늘면 `node scripts/build-architect-links.mjs`로 데이터(`src/data/architect-links.json`)를 다시 만든다.
 - 글 제목에는 콜론(:)을 쓰지 않고 ` - `를 쓴다(검증 단계에서 막는다).
 - launchd는 ~/Documents에 접근 못 하므로(macOS TCC) 전용 복제본에서 돈다:
   `git clone https://github.com/py-yoon/invisiblecity ~/.invisiblecity-sync`, `git clone --depth 1 https://github.com/py-yoon/retrack ~/.retrack-sync`, `git clone --depth 1 https://github.com/py-yoon/archi2 ~/.archi2-sync` (factory-map은 `~/.factory-map-sync` 공용) 후

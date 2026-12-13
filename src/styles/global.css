@@ -150,6 +150,18 @@ hr { border: 0; border-top: 2px solid var(--rule); margin: 0; }
 .toc a { text-decoration: none; }
 .toc a:hover { text-decoration: underline; color: #000; }
 
+/* 건축가 글 → '건축, 걷다' 지도 */
+.archi-link { margin: 0 0 1.2em; font-size: 18px; font-weight: 600; }
+.archi-link span { font-weight: 400; }
+.archi-card { margin: 2em 0; padding: 18px 22px; background: var(--purple); border: 1px solid #000; font-size: 18px; line-height: 1.5; }
+.archi-card p { margin: 0; }
+.archi-card .archi-title { font-weight: 700; }
+.archi-card ul { margin: 0.5em 0 1em; padding-left: 1.2em; }
+.archi-card li { margin: 0.3em 0; }
+.archi-card a:hover { color: #000; text-decoration-thickness: 2px; }
+.archi-card .archi-all { display: inline-block; padding: 10px 16px; background: #000; color: #fff; font-weight: 600; text-decoration: none; }
+.archi-card .archi-all:hover { background: var(--yellow); color: #000; }
+
 .entry-meta { display: grid; grid-template-columns: 30% 1fr; gap: 1em; padding: 1.5em 0 1em; }
 .entry-meta .author { font-weight: 600; margin: 0; }
 .entry-meta div p { margin: 0 0 0.9em; }
