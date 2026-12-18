@@ -83,3 +83,11 @@
 - jeju-yumin-art-museum-ando: 휴관일이 레코드는 화요일, 안내 사이트는 매월 첫째 화요일·매주 화요일로 갈린다. 요금도 12,000원(레코드)과 20,000원(2025-10 자료)으로 다르다.
 - p-ark-busan-yeongdo: 지도 목록의 architect는 「에이포인트건축사사무소, 제이엠와이아키텍츠」, 상세 레코드는 「김성석 (건축사사무소 광장)」. 확인 전이라 부산 글에서 뺐다.
 - 궁궐 관람료가 2027-01-01부터 오를 예정(국가유산청). 덕수궁 관련 레코드의 「성인 1,000원」은 1월에 갱신 필요.
+
+## 국내-건축가-김찬중
+
+지도 데이터 점검 (archi2 src/data)
+- architects.ts kim-chan-joong: bio와 representativeWorksInKorea에 "코오롱 One & Only 타워 (마곡)"이 김찬중 작품으로 올라 있으나, 같은 저장소 architectures.ts(kolon-one-and-only-tower-kim-chan-joong)와 웹 자료 모두 설계자를 톰 메인(모포시스)으로 기록한다. 대표작에서 빼야 한다. 건물 id 의 "kim-chan-joong" 도 오해를 부른다.
+- architects.ts kim-chan-joong awards: "한국건축문화대상 대상"은 웹에서 확인하지 못했다. "영국 월페이퍼 디자인 어워드 최고 리조트상"은 2019년 월페이퍼 디자인 어워드 수상까지만 확인했고 부문명은 확인하지 못했다.
+- architectures.ts place-one-samseong: "UHPC 원형 디스크 패널 178개"라고 적혀 있으나 Red Dot 자료는 디스크 138개로 적는다. 확인 필요.
+- architectures.ts kosmos-resort-ulleungdo: "2021년과 2022년 월드 럭셔리 호텔 어워즈 럭셔리 허니문 리조트 부문" 가운데 2021년 수상은 경북매일 2021-10 보도상 럭셔리 빌라 리조트 부문이다. 허니문 부문은 2022년.
