@@ -1,14 +1,33 @@
 // 공시가격 찾기: 주소·단지 이름 → 필지(PNU) → 공동주택가격 또는 개별주택가격 (국토교통부, 브이월드 국가중점데이터).
-// 브이월드 키는 공개 저장소에 두지 않으려고 사이트 Worker(/api/vworld/*, worker/index.js)가 시크릿으로 붙여 중계한다.
-async function vw<T>(api: 'search' | 'apt' | 'house', p: Record<string, string>, timeoutMs = 15000): Promise<T> {
-  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeoutMs);
-  try {
-    const r = await fetch(`/api/vworld/${api}?${new URLSearchParams(p)}`, { signal: ac.signal });
-    if (!r.ok) throw new Error('공시가격 서버가 답하지 않습니다. 잠시 뒤 다시 해 보세요.');
-    return await r.json() as T;
-  } catch (e) {
-    throw (e as Error).name === 'AbortError' ? new Error('공시가격 서버가 응답하지 않습니다') : e;
-  } finally { clearTimeout(timer); }
+// 브이월드는 CORS 헤더가 없고 해외 서버(Cloudflare)에서는 막혀서, 브라우저가 JSONP로 직접 부른다.
+// 키는 공개 저장소에 두지 않고 사이트 Worker(/api/vworld-key, 시크릿 VWORLD_KEY)에서 받아 온다.
+const DOMAIN = 'invisiblecity.co.kr';
+const BASES = {
+  search: { url: 'https://api.vworld.kr/req/search', fixed: { service: 'search', request: 'search', version: '2.0' } },
+  apt: { url: 'https://api.vworld.kr/ned/data/getApartHousingPriceAttr', fixed: {} },
+  house: { url: 'https://api.vworld.kr/ned/data/getIndvdHousingPriceAttr', fixed: {} },
+};
+let keyP: Promise<string> | null = null;
+const getKey = () => (keyP ??= fetch('/api/vworld-key').then((r) => r.json()).then((j) => {
+  if (!j.key) throw new Error('공시가격 조회를 준비하지 못했습니다');
+  return j.key as string;
+}).catch((e) => { keyP = null; throw e; }));
+let seq = 0;
+
+async function vw<T>(api: keyof typeof BASES, p: Record<string, string>, timeoutMs = 15000): Promise<T> {
+  const key = await getKey(), b = BASES[api];
+  const qs = new URLSearchParams({ ...b.fixed, ...p, key, domain: DOMAIN, format: 'json' });
+  return new Promise((resolve, reject) => {
+    const cb = `__gs${Date.now().toString(36)}${seq++}`;
+    const s = document.createElement('script');
+    const w = window as unknown as Record<string, unknown>;
+    const done = () => { clearTimeout(timer); delete w[cb]; s.remove(); };
+    const timer = setTimeout(() => { done(); reject(new Error('공시가격 서버가 응답하지 않습니다')); }, timeoutMs);
+    w[cb] = (data: T) => { done(); resolve(data); };
+    s.onerror = () => { done(); reject(new Error('공시가격 서버를 부르지 못했습니다')); };
+    s.src = `${b.url}?${qs}&callback=${cb}`;
+    document.head.appendChild(s);
+  });
 }
 
 export interface Hit { pnu: string; road: string; parcel: string; bldg: string }
