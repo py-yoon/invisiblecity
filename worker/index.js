@@ -24,9 +24,41 @@ const APPS = [
   { prefix: '/factory', origin: 'https://factory-map.internal', binding: 'FACTORY', keepPrefix: false },
 ];
 
+
+// 계산기 「공시가격 찾기」: 브이월드 주소 검색·공시가격 API 중계. 키는 Worker 시크릿 VWORLD_KEY 에만 둔다
+// (공개 저장소라 코드에 넣지 않는다). 허용한 API 와 인자만 넘기고, 응답은 하루 캐시한다.
+const VW_APIS = {
+  search: { base: 'https://api.vworld.kr/req/search', params: ['query', 'type', 'category', 'size'], fixed: { service: 'search', request: 'search', version: '2.0' } },
+  apt: { base: 'https://api.vworld.kr/ned/data/getApartHousingPriceAttr', params: ['pnu', 'stdrYear', 'dongNm', 'hoNm', 'numOfRows', 'pageNo'] },
+  house: { base: 'https://api.vworld.kr/ned/data/getIndvdHousingPriceAttr', params: ['pnu', 'stdrYear', 'numOfRows', 'pageNo'] },
+};
+async function vworld(request, env, url, ctx) {
+  const api = VW_APIS[url.pathname.slice('/api/vworld/'.length)];
+  const json = (body, status = 200, extra = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+    status, headers: { 'content-type': 'application/json; charset=utf-8', ...extra },
+  });
+  if (!api || request.method !== 'GET') return json({ error: 'not found' }, 404);
+  if (!env.VWORLD_KEY) return json({ error: 'VWORLD_KEY 가 없습니다' }, 500);
+  const out = new URLSearchParams({ ...(api.fixed || {}), format: 'json' });
+  for (const k of api.params) { const v = url.searchParams.get(k); if (v) out.set(k, v.slice(0, 200)); }
+  const cache = caches.default, cacheKey = new Request(`https://invisiblecity.co.kr/api/vworld/cache?${url.pathname}&${out}`);
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit;
+  out.set('key', env.VWORLD_KEY); out.set('domain', 'invisiblecity.co.kr');
+  let r;
+  try { r = await fetch(`${api.base}?${out}`, { headers: { referer: 'https://invisiblecity.co.kr/' } }); }
+  catch { return json({ error: '브이월드에 닿지 못했습니다' }, 502); }
+  const text = await r.text();
+  if (!r.ok || !text.trim().startsWith('{')) return json({ error: `브이월드 응답 오류 ${r.status}` }, 502);
+  const res = json(text, 200, { 'cache-control': 'public, max-age=86400' });
+  ctx.waitUntil(cache.put(cacheKey, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/vworld/')) return vworld(request, env, url, ctx);
     // 옛 주소 nimby.invisiblecity.co.kr → /nimby/ (경로는 그대로 붙인다)
     if (url.hostname === 'nimby.invisiblecity.co.kr') {
       return Response.redirect(`https://invisiblecity.co.kr/nimby${url.pathname}${url.search}`, 308);

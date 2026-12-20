@@ -115,3 +115,19 @@
   .calc-peek-label { font-weight: 700; white-space: nowrap; }
   .calc-peek-value { flex: 1; font-size: 17px; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* 공시가격 찾기 */
+.calc-lookup { margin: 0 0 28px; padding: 16px 18px; border: 1px solid #000; background: var(--verse); display: grid; gap: 10px; }
+.calc-lookup h3 { margin: 0; font-size: 17px; }
+.lk-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.lk-row input { flex: 1 1 140px; min-width: 0; padding: 9px 12px; border: 1px solid #000; font: inherit; font-size: 15px; background: #fff; }
+.lk-row input[type="search"] { flex-basis: 260px; }
+.lk-hits { display: flex; flex-wrap: wrap; gap: 6px; }
+.lk-hits:empty { display: none; }
+.lk-hit { display: grid; text-align: left; padding: 6px 10px; border: 1px solid #000; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.lk-hit span { color: #555; font-size: 12px; }
+.lk-hit:hover, .lk-hit.is-on { background: var(--yellow); }
+.lk-msg { margin: 0; font-size: 14px; }
+.lk-msg:empty { display: none; }
+.lk-found { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lk-found strong { font-size: 18px; margin-right: 6px; }

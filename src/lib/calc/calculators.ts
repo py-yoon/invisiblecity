@@ -3,8 +3,8 @@
 import {
   acquisition, holding, capitalGains, brokerage, schedule, loanLimit, prepayFee, annuity,
   autoLtv, autoStress, homelessScore, familyScore, accountScore, PYEONG,
-  won, kor, pct, comma, ageCredit, holdCredit,
-  type Homes, type AcqCause, type CgtCase, type FeeKind, type Method, type Region, type Buyer,
+  won, kor, pct, comma,
+  type TaxYear, type SaleYear, type Homes, type AcqCause, type CgtCase, type FeeKind, type Method, type Region, type Buyer,
 } from './core.ts';
 
 export type Values = Record<string, any>;
@@ -23,7 +23,7 @@ export interface Field {
 export interface Row { k: string; v: string; rate?: string; tone?: 'hot' | 'neg' | 'sum' | 'sub' }
 export interface Note { t: string; warn?: boolean }
 export interface Result { label: string; value: string; sub?: string; tag?: string; rows: Row[]; notes: Note[]; table?: { caption: string; head: string[]; rows: string[][] } }
-export interface Calc { id: string; group: string; name: string; title: string; lead: string; fields: Field[]; compute: (v: Values) => Result; basis?: string[] }
+export interface Calc { id: string; group: string; name: string; title: string; lead: string; fields: Field[]; compute: (v: Values) => Result; basis?: string[]; lookup?: boolean }
 
 const M = 1e4; // 만원
 
@@ -109,18 +109,30 @@ const acq: Calc = {
 };
 
 /* ═════ 3. 보유세 ═════ */
+const YEAR_OPTS: [string, string][] = [['2026', '2026년 (현행)'], ['2027', '2027년'], ['2028', '2028년~']];
+const holdInput = (v: Values, year: TaxYear) => ({
+  price: v.price * M, homes: Number(v.homes) as 1 | 2 | 3, urban: v.urban, age: v.age, years: v.years,
+  year, live: v.homes === '1' && v.reside ? v.live : 0, reside: v.homes === '1' && !!v.reside, adj: !!v.adj, mainPrice: v.mainPrice * M,
+});
 const hold: Calc = {
   id: 'hold', group: '세금', name: '보유세', title: '보유세 (재산세 + 종합부동산세)',
-  lead: '매년 6월 1일 소유자에게 부과됩니다. 실거래가가 아니라 공시가격으로 계산합니다.',
+  lead: '매년 6월 1일 소유자에게 부과됩니다. 실거래가가 아니라 공시가격으로 계산합니다. 2027년분부터 바뀌는 종부세(실거주 1주택 공제 14억원, 공정시장가액비율 70%, 세율 인상, 세액공제 한도)를 연도별로 비교합니다.',
+  lookup: true,
   fields: [
-    { k: 'price', type: 'money', label: '공시가격 합계', hint: '본인 지분 기준', def: 150000 },
+    { k: 'price', type: 'money', label: '공시가격 합계', hint: '위 「공시가격 찾기」로 불러오거나 직접 입력. 본인 지분 기준', def: 150000 },
+    { k: 'year', type: 'seg', label: '어느 해 세금', options: YEAR_OPTS, def: '2027', hint: '그해 6월 1일 소유자에게 12월(종부세)·7·9월(재산세) 고지' },
     { k: 'homes', type: 'seg', label: '보유 주택 수', options: [['1', '1세대 1주택'], ['2', '2주택'], ['3', '3주택 이상']], def: '1' },
-    { k: 'age', type: 'num', label: '나이', unit: '세', step: 1, def: 50, show: (v) => v.homes === '1' },
+    { k: 'reside', type: 'check', label: '그 집에 직접 산다', hint: '2027년부터 실거주 1주택만 종부세 공제 14억원(아니면 12억원)', def: true, show: (v) => v.homes === '1' },
+    { k: 'live', type: 'num', label: '거주 기간', unit: '년', step: 1, def: 6, show: (v) => v.homes === '1' && v.reside },
     { k: 'years', type: 'num', label: '보유 기간', unit: '년', step: 1, def: 6, show: (v) => v.homes === '1' },
+    { k: 'age', type: 'num', label: '나이', unit: '세', step: 1, def: 50, show: (v) => v.homes === '1' },
+    { k: 'mainPrice', type: 'money', label: '그중 내가 사는 집 공시가격', hint: '2027년부터 다주택 공제 = 4억 + 5억 × (사는 집 ÷ 합계). 사는 집이 없으면 0', def: 0, show: (v) => v.homes !== '1' },
+    { k: 'adj', type: 'check', label: '조정대상지역 주택이 있다', hint: '2028년 공정시장가액비율 80%(정부안)', def: true, show: (v) => v.homes === '2' },
     { k: 'urban', type: 'check', label: '도시지역분 포함', hint: '도시지역 주택은 대부분 해당', def: true },
   ],
   compute(v) {
-    const r = holding({ price: v.price * M, homes: Number(v.homes) as 1 | 2 | 3, urban: v.urban, age: v.age, years: v.years });
+    const year = Number(v.year) as TaxYear;
+    const r = holding(holdInput(v, year));
     const rows: Row[] = [
       { k: '재산세', rate: pct(r.propRate * 100), v: won(r.propTax) },
       { k: '지방교육세', rate: '20%', v: won(r.propEdu) },
@@ -128,51 +140,93 @@ const hold: Calc = {
       { k: '재산세 합계', v: won(r.propTotal), tone: 'sub' },
     ];
     const notes: Note[] = [];
+    rows.push({ k: '종부세 기본공제', v: kor(r.deduct) });
     if (r.cBase > 0) {
+      rows.push({ k: '종부세 과세표준', rate: `공정비율 ${pct(r.cFair * 100, 0)}`, v: won(r.cBase) });
       rows.push({ k: '종부세 산출', rate: pct(r.ctaxRate * 100, 1), v: won(r.ctaxGross), tone: 'hot' });
       rows.push({ k: '재산세 중복분 공제', v: `−${won(r.overlap)}`, tone: 'neg' });
-      if (r.credit) rows.push({ k: '고령·장기보유 공제', rate: pct(r.creditRate * 100, 0), v: `−${won(r.credit)}`, tone: 'neg' });
+      if (r.credit) rows.push({ k: '고령·장기 세액공제', rate: r.capped ? `한도 ${kor(r.credit)}` : pct(r.creditRate * 100, 0), v: `−${won(r.credit)}`, tone: 'neg' });
       rows.push({ k: '농어촌특별세', rate: '20%', v: won(r.ctaxRural) });
       rows.push({ k: '종부세 합계', v: won(r.ctaxTotal), tone: 'sub' });
-      notes.push({ t: '종부세의 재산세 공제액은 근사치이고, 전년도 대비 세부담 상한(150%)은 반영하지 않았습니다.', warn: true });
+      notes.push({ t: '전년 대비 세부담 상한(재산세+종부세 150%, 국회에서 200% 인상안은 빠짐)은 반영하지 않았습니다. 집값이 크게 오른 해에는 실제 고지액이 이보다 적을 수 있습니다.', warn: true });
     } else {
       rows.push({ k: '종합부동산세', v: '해당 없음' });
       notes.push({ t: `공시가격이 공제금액 ${kor(r.deduct)} 이하라 종부세는 없습니다.` });
     }
     rows.push({ k: '실효세율 (공시가격 대비)', v: pct(r.total / (v.price * M || 1) * 100, 3), tone: 'sum' });
-    if (v.homes === '1' && r.cBase > 0) notes.push({ t: `종부세 세액공제: 나이 ${pct(ageCredit(v.age) * 100, 0)} + 보유 ${pct(holdCredit(v.years) * 100, 0)} (합계 최대 80%)` });
-    return { label: '올해 보유세', value: won(r.total), sub: kor(r.total), tag: `공정비율 ${pct(r.fair * 100, 0)}`, rows, notes };
+    if (v.homes === '1' && r.cBase > 0) {
+      const basis = year === 2026 ? `보유 ${v.years}년` : year === 2027 ? '거주 기간 공제와 보유 기간 공제의 절반 중 큰 쪽' : `거주 ${v.reside ? v.live : 0}년`;
+      notes.push({ t: `종부세 세액공제: 나이 ${pct(r.creditAge * 100, 0)} + 기간 ${pct(r.creditPeriod * 100, 0)}(${basis}), 합계 최대 80%${year === 2026 ? '' : `, 금액 한도 ${year === 2027 ? '800만원' : '600만원'}`}.` });
+    }
+    if (v.homes === '1' && year !== 2026 && !v.reside) notes.push({ t: '거주하지 않는 1주택은 2027년부터 공제가 12억원에 머물고, 2028년부터는 기간 세액공제를 받지 못합니다.' });
+    if (v.homes !== '1') notes.push({ t: '재산세는 원래 집마다 따로 계산합니다. 여기서는 공시가격 합계로 한 번에 계산해 실제보다 조금 많게 나옵니다.', warn: true });
+    if (v.homes === '1' && v.reside && v.live > v.years) notes.push({ t: '거주 기간이 보유 기간보다 깁니다. 그 집을 산 뒤 산 기간만 넣으세요.', warn: true });
+    if (year === 2028) notes.push({ t: '2028년 세율은 주택 수와 관계없이 하나의 표(과세표준 12억원 초과 2~5%)로 합쳐집니다. 공정시장가액비율 80%와 세부 사항은 시행령에서 확정됩니다.' });
+    const table = {
+      caption: '같은 조건으로 연도별 비교 (세부담 상한 제외)',
+      head: ['연도', '재산세', '종부세', '합계'],
+      rows: YEAR_OPTS.map(([y, lab]) => {
+        const x = holding(holdInput(v, Number(y) as TaxYear));
+        return [`${lab}${y === v.year ? ' ◀' : ''}`, won(x.propTotal), won(x.ctaxTotal), won(x.total)];
+      }),
+    };
+    return { label: `${year}년 보유세`, value: won(r.total), sub: kor(r.total), tag: r.cBase > 0 ? `종부세 ${pct(r.ctaxRate * 100, 1)}` : '재산세만', rows, notes, table };
   },
-  basis: ['재산세 공정시장가액비율: 1세대 1주택 43~45%, 그 밖 60%. 공시가 9억원 이하 1주택은 특례세율(0.05~0.35%).', '종부세: 기본공제 9억원(1세대 1주택 12억원), 공정시장가액비율 60%. 3주택 이상은 과세표준 12억원 초과분에 중과세율.'],
+  basis: [
+    '재산세 공정시장가액비율: 1세대 1주택 43~45%, 그 밖 60%. 공시가 9억원 이하 1주택은 특례세율(0.05~0.35%). 재산세는 이번 개정에서 바뀌지 않았고 비율은 매년 시행령으로 정합니다(2027년 이후도 2026년 값을 가정).',
+    '종부세 기본공제: 2026년 1세대 1주택 12억원·그 밖 9억원 → 2027년부터 실거주 1주택 14억원, 거주하지 않는 1주택 12억원, 다주택 4억원 + 5억원 × (거주 주택 공시가격 ÷ 합계).',
+    '종부세 공정시장가액비율: 2026년 60% → 2027년 70% → 2028년 70%(3주택 이상·조정지역 다주택 80%, 정부안).',
+    '종부세 세율(과세표준 6억~12억~25억~50억~94억 구간): 2026년 1·2주택 1.0·1.3·1.5·2.0·2.7%, 3주택 이상 1.0·2.0·3.0·4.0·5.0% → 2027년 1·2주택 1.3·1.5·2.0·2.7·3.5%, 3주택 이상 1.3·2.0·3.0·4.0·5.0% → 2028년 모든 주택 1.3·2.0·3.0·4.0·5.0%. 6억 이하는 0.5·0.7% 그대로.',
+    '1세대 1주택 세액공제: 나이(60·65·70세 20·30·40%) + 기간(5·10·15년 20·40·50%), 합계 80%. 기간은 2026년 보유, 2027년 거주 또는 보유의 절반 중 큰 쪽, 2028년 거주. 금액 한도 2027년 800만원, 2028년 600만원.',
+    '재산세 중복분 공제 = 재산세 × (종부세 과세표준 × 재산세 공정시장가액비율 × 0.4%) ÷ (재산세 표준세율로 계산한 세액).',
+  ],
 };
 
 /* ═════ 4. 양도소득세 ═════ */
+const SALE_OPTS: [string, string][] = [['2026', '2026년'], ['2027', '2027년'], ['2028', '2028년'], ['2029', '2029년~']];
+const cgtInput = (v: Values, year: SaleYear) => ({ sale: v.sale * M, buy: v.buy * M, cost: v.cost * M, hold: v.hold, live: v.live, kind: v.kind as CgtCase, year });
 const cgt: Calc = {
   id: 'cgt', group: '세금', name: '양도세', title: '양도소득세 (주택)',
-  lead: '집을 팔아 남긴 차익에 매기는 세금입니다. 1세대 1주택 비과세, 장기보유특별공제, 단기 세율을 반영합니다.',
+  lead: '집을 팔아 남긴 차익에 매기는 세금입니다. 1세대 1주택 비과세, 장기보유특별공제, 단기 세율, 다주택 중과를 반영하고, 2028년부터 "보유"에서 "거주" 중심으로 바뀌는 공제와 2027~2028년 중과 완화를 판 해별로 비교합니다.',
   fields: [
     { k: 'sale', type: 'money', label: '양도가액 (판 값)', def: 150000 },
     { k: 'buy', type: 'money', label: '취득가액 (산 값)', def: 90000 },
     { k: 'cost', type: 'money', label: '필요경비', hint: '취득세·중개보수·확장 공사비 등', def: 3000 },
-    { k: 'hold', type: 'num', label: '보유 기간', unit: '년', step: 1, def: 6 },
+    { k: 'year', type: 'seg', label: '판 해 (잔금일 기준)', options: SALE_OPTS, def: '2026' },
+    { k: 'hold', type: 'num', label: '보유 기간', unit: '년', step: 1, def: 6, hint: '판 해까지 센 기간' },
     { k: 'live', type: 'num', label: '거주 기간', unit: '년', step: 1, def: 4, show: (v) => v.kind === 'one' },
-    { k: 'kind', type: 'seg', label: '상황', options: [['one', '1세대 1주택 비과세'], ['general', '일반 과세'], ['heavy2', '2주택 중과'], ['heavy3', '3주택+ 중과']], def: 'one', hint: '비과세는 2년 보유(조정지역에서 산 집은 2년 거주)가 기본 요건' },
+    { k: 'kind', type: 'seg', label: '상황', options: [['one', '1세대 1주택 비과세'], ['general', '일반 과세'], ['heavy2', '조정 2주택 중과'], ['heavy3', '조정 3주택+ 중과']], def: 'one', hint: '비과세는 2년 보유(조정지역에서 산 집은 2년 거주)가 기본 요건' },
   ],
   compute(v) {
-    const r = capitalGains({ sale: v.sale * M, buy: v.buy * M, cost: v.cost * M, hold: v.hold, live: v.live, kind: v.kind as CgtCase });
-    const rows: Row[] = [
-      { k: '양도차익', v: won(r.gain) },
-    ];
+    const year = Number(v.year) as SaleYear;
+    const r = capitalGains(cgtInput(v, year));
+    const rows: Row[] = [{ k: '양도차익', v: won(r.gain) }];
     if (v.kind === 'one') rows.push({ k: '과세 대상 차익', rate: r.exempt ? '비과세' : '12억 초과분', v: won(r.taxable) });
     rows.push({ k: '장기보유특별공제', rate: r.ltd.special ? `보유 ${r.ltd.holdPart}% + 거주 ${r.ltd.livePart}%` : pct(r.ltd.rate, 0), v: `−${won(r.ltdAmt)}`, tone: 'neg' });
-    rows.push({ k: '기본공제', v: `−${won(Math.min(2.5e6, Math.max(0, r.income)))}`, tone: 'neg' });
+    rows.push({ k: '기본공제', rate: r.basicDeduct > 2.5e6 ? '10년 거주' : undefined, v: `−${won(r.basicDeduct)}`, tone: 'neg' });
     rows.push({ k: '과세표준', v: won(r.base), tone: 'sub' });
     rows.push({ k: '양도소득세', rate: r.rateLabel, v: won(r.tax), tone: r.tax ? 'hot' : undefined });
     rows.push({ k: '지방소득세', rate: '10%', v: won(r.local) });
     rows.push({ k: '세후 남는 돈', v: won(r.gain - r.total), tone: 'sum' });
-    return { label: '양도세 합계', value: won(r.total), sub: kor(r.total), tag: r.exempt ? '비과세' : r.rateLabel, rows, notes: r.notes.map((t) => ({ t, warn: v.kind.startsWith('heavy') })) };
+    const notes: Note[] = r.notes.map((t) => ({ t, warn: v.kind.startsWith('heavy') }));
+    if (v.kind === 'one' && v.live > v.hold) notes.push({ t: '거주 기간이 보유 기간보다 깁니다. 그 집을 산 뒤 산 기간만 넣으세요.', warn: true });
+    const table = {
+      caption: '같은 집을 해마다 판다면 (보유·거주 기간은 그대로 두고 비교)',
+      head: ['판 해', '장기보유특별공제', '과세표준', '세금 합계'],
+      rows: SALE_OPTS.map(([y, lab]) => {
+        const x = capitalGains(cgtInput(v, Number(y) as SaleYear));
+        return [`${lab}${y === v.year ? ' ◀' : ''}`, x.ltd.special ? `${x.ltd.rate}% (보유 ${x.ltd.holdPart}+거주 ${x.ltd.livePart})` : pct(x.ltd.rate, 0), won(x.base), won(x.total)];
+      }),
+    };
+    return { label: `${year}년 양도세 합계`, value: won(r.total), sub: kor(r.total), tag: r.exempt ? '비과세' : r.rateLabel, rows, notes, table };
   },
-  basis: ['기본세율 6~45%(8단계), 기본공제 연 250만원, 지방소득세는 양도세의 10%.', '장기보유특별공제: 일반은 3년부터 연 2%씩 최대 30%. 1세대 1주택(2년 이상 거주)은 보유·거주 각 연 4%씩 최대 80%.', '보유 기간은 만 년 단위로 넣습니다. 상속·증여받은 집, 분양권·입주권은 계산이 다릅니다.'],
+  basis: [
+    '기본세율 6~45%(8단계), 기본공제 연 250만원(2027년 양도분부터 10년 이상 거주한 1주택·양도가액 30억원 이하는 2,500만원), 지방소득세는 양도세의 10%.',
+    '1세대 1주택 장기보유특별공제(2년 이상 거주): 2027년까지 보유·거주 각 연 4%(최대 80%) → 2028년 보유 연 2%(최대 20%)·거주 연 6%(최대 60%), 공제 금액 한도 20억원 → 2029년부터 거주 연 8%(최대 80%)만, 한도 10억원.',
+    '일반 장기보유특별공제: 3년부터 연 2%씩 최대 30%.',
+    '조정대상지역 다주택 중과 가산세율: 2주택 +20%p·3주택 이상 +30%p. 2027년 양도 +5·10%p, 2028년 +10·15%p로 한시 완화. 중과 대상은 장기보유특별공제를 받지 못합니다.',
+    '보유 기간은 만 년 단위로 넣습니다. 상속·증여받은 집, 분양권·입주권, 일시적 2주택, 지방 이주 감면은 계산이 다릅니다.',
+  ],
 };
 
 /* ═════ 5. 대출 한도 ═════ */

@@ -2,7 +2,7 @@
 // 부동산 계산기. 입력란은 calculators.ts 정의로 여기서 그리고, 계산은 아래 스크립트가 브라우저에서 한다.
 import Base from '../layouts/Base.astro';
 import { CALCS, GROUPS, type Field } from '../lib/calc/calculators';
-import { BASIS_DATE } from '../lib/calc/core';
+import { BASIS_DATE, TAX_BASIS } from '../lib/calc/core';
 import '../styles/calc.css';
 
 const desc = '취득세·보유세·양도세, 대출 한도(LTV·DSR·스트레스 DSR)와 상환, 중개보수, 전월세 전환, 임대수익률, 갭투자, 청약 가점, 평 환산까지. 집 살 때 필요한 현금을 한 번에 계산합니다.';
@@ -18,7 +18,7 @@ const fid = (c: string, f: Field) => `${c}-${f.k}`;
     <header class="calc-head">
       <h1 class="entry-title">부동산 계산기</h1>
       <p class="calc-lead">세금, 대출, 거래 비용을 한곳에서 계산합니다. 입력하는 대로 바로 결과가 바뀌고, 결과는 링크로 공유할 수 있습니다.</p>
-      <p class="calc-stamp">세법·대출 규제 기준 {BASIS_DATE}</p>
+      <p class="calc-stamp">세법·대출 규제 기준 {BASIS_DATE} · 보유세·양도세는 {TAX_BASIS}까지 반영</p>
     </header>
 
     <nav class="calc-tabs" aria-label="계산기 목록">
@@ -40,6 +40,29 @@ const fid = (c: string, f: Field) => `${c}-${f.k}`;
           <h2 id={`h-${c.id}`}>{c.title}</h2>
           <p>{c.lead}</p>
         </div>
+        {c.lookup && (
+          <div class="calc-lookup" data-lookup>
+            <h3>공시가격 찾기</h3>
+            <form class="lk-row" data-lk="search" autocomplete="off">
+              <input type="search" name="q" placeholder="도로명·지번 주소 또는 아파트 이름 (예: 송월길 99, 래미안원베일리)" aria-label="주소 또는 아파트 이름" />
+              <button type="submit" class="calc-btn">찾기</button>
+            </form>
+            <div class="lk-hits" data-lk="hits"></div>
+            <form class="lk-row lk-unit" data-lk="unit" autocomplete="off" hidden>
+              <input name="dong" placeholder="동 (예: 101)" aria-label="동" list={`lk-dongs-${c.id}`} />
+              <datalist id={`lk-dongs-${c.id}`}></datalist>
+              <input name="ho" placeholder="호 (예: 1203)" aria-label="호" />
+              <button type="submit" class="calc-btn">공시가격 보기</button>
+            </form>
+            <p class="lk-msg" data-lk="msg" aria-live="polite"></p>
+            <div class="lk-found" data-lk="found" hidden>
+              <strong></strong>
+              <button type="button" class="calc-btn" data-lk="set">공시가격에 넣기</button>
+              <button type="button" class="calc-btn calc-btn-plain" data-lk="add">합계에 더하기</button>
+            </div>
+            <small class="calc-hint">국토교통부 공동주택·개별주택 공시가격(브이월드). 매년 1월 1일 기준으로 4월 말에 공시됩니다. 검색어는 공시가격 조회에만 씁니다.</small>
+          </div>
+        )}
         <div class="calc-body">
           <form class="calc-form" autocomplete="off" onsubmit="return false">
             {c.fields.map((f) => (
@@ -111,7 +134,7 @@ const fid = (c: string, f: Field) => `${c}-${f.k}`;
     <aside class="calc-disclaimer" data-pagefind-body>
       <h2>쓰기 전에</h2>
       <ul>
-        <li>세금과 대출 규제는 {BASIS_DATE} 기준 법령과 정부 대책으로 계산했습니다. 자주 바뀌므로 계약 전에 관할 지자체, 세무서, 은행에 확인하세요.</li>
+        <li>세금과 대출 규제는 {BASIS_DATE} 기준 법령과 정부 대책으로 계산했습니다. 보유세·양도세의 2027년 이후 값은 {TAX_BASIS}을 보도·해설로 옮긴 것이고, 공포된 조문과 시행령에서 달라질 수 있습니다. 자주 바뀌므로 계약 전에 관할 지자체, 세무서, 은행에 확인하세요.</li>
         <li>결과는 참고용 추정치입니다. 감면·특례 요건, 세부담 상한, 은행별 심사 기준은 사람마다 다릅니다.</li>
         <li>입력한 값은 이 브라우저 밖으로 보내지 않습니다. '결과 링크 복사'를 누를 때만 입력값이 링크에 담깁니다.</li>
       </ul>
@@ -122,6 +145,7 @@ const fid = (c: string, f: Field) => `${c}-${f.k}`;
 <script>
   import { CALCS, resolve, defaults, type Calc, type Result, type Values } from '../lib/calc/calculators';
   import { kor } from '../lib/calc/core';
+  import * as gongsi from '../lib/calc/gongsi';
 
   const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
   const byId = new Map(CALCS.map((c) => [c.id, c]));
@@ -234,6 +258,68 @@ const fid = (c: string, f: Field) => `${c}-${f.k}`;
       catch { btn.textContent = '주소창의 링크를 복사하세요'; }
       setTimeout(() => (btn.textContent = '결과 링크 복사'), 2000);
     });
+  }
+
+
+  /* ───── 공시가격 찾기 (보유세) ───── */
+  for (const c of CALCS.filter((x) => x.lookup)) {
+    const p = panelOf(c), box = p.querySelector<HTMLElement>('[data-lookup]')!;
+    const $ = <T extends HTMLElement>(k: string) => box.querySelector<T>(`[data-lk="${k}"]`)!;
+    const msg = (t: string) => ($('msg').textContent = t);
+    const priceEl = p.querySelector<HTMLInputElement>('[name="price"]')!;
+    let pnu = '', year = '', found = 0;
+    const showFound = (price: number, label: string) => {
+      found = price;
+      $('found').hidden = false;
+      $('found').querySelector('strong')!.textContent = `${label} ${kor(price)}`;
+    };
+    $('search').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = ($('search') as HTMLFormElement).q.value.trim();
+      if (!q) return;
+      $('hits').innerHTML = ''; $('unit').hidden = true; $('found').hidden = true;
+      msg('찾는 중…');
+      try {
+        const hits = await gongsi.search(q);
+        if (!hits.length) return msg('찾지 못했습니다. 도로명 주소(예: 송월길 99)나 지번(예: 홍파동 199)으로 다시 찾아보세요.');
+        msg(hits.length > 1 ? '해당하는 곳을 고르세요.' : '');
+        $('hits').innerHTML = hits.slice(0, 8).map((h, i) =>
+          `<button type="button" class="lk-hit" data-i="${i}"><b>${esc(h.bldg || h.road || h.parcel)}</b>${h.bldg ? `<span>${esc(h.road || h.parcel)}</span>` : h.parcel ? `<span>지번 ${esc(h.parcel)}</span>` : ''}</button>`).join('');
+        $('hits').querySelectorAll<HTMLButtonElement>('.lk-hit').forEach((b) => b.addEventListener('click', () => pick(hits[Number(b.dataset.i)].pnu, b)));
+        if (hits.length === 1) pick(hits[0].pnu, $('hits').querySelector('.lk-hit')!);
+      } catch (err) { msg((err as Error).message); }
+    });
+    async function pick(code: string, btn: HTMLElement) {
+      $('hits').querySelectorAll('.lk-hit').forEach((b) => b.classList.toggle('is-on', b === btn));
+      $('unit').hidden = true; $('found').hidden = true;
+      msg('공시가격을 불러오는 중…');
+      try {
+        const r = await gongsi.probe(code);
+        if (!r) return msg('이 필지에는 주택 공시가격이 없습니다. 다른 주소를 고르세요.');
+        pnu = code; year = r.year;
+        if (r.kind === 'house') { msg(`단독주택 · ${r.addr} · 연면적 ${r.area}㎡`); return showFound(r.price, `${r.year}년 개별주택가격`); }
+        msg(`${r.name} · ${r.year}년 공시 · ${r.total.toLocaleString('ko-KR')}호. 동과 호수를 넣으세요.`);
+        box.querySelector(`#lk-dongs-${c.id}`)!.innerHTML = r.dongs.map((d) => `<option value="${esc(d)}">`).join('');
+        $('unit').hidden = false;
+        ($('unit') as HTMLFormElement).dong.focus();
+      } catch (err) { msg((err as Error).message); }
+    }
+    $('unit').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = $('unit') as HTMLFormElement;
+      if (!f.ho.value.trim()) return msg('호수를 넣으세요.');
+      $('found').hidden = true;
+      msg('찾는 중…');
+      try {
+        const u = await gongsi.unitPrice(pnu, year, f.dong.value, f.ho.value);
+        if (!u) return msg('그 동·호수를 찾지 못했습니다. 동 칸의 목록에서 고르거나 호수(예: 1203)를 다시 확인하세요.');
+        msg(`${u.name} ${u.dong ? `${u.dong}동 ` : ''}${u.ho}호 · 전용 ${u.area}㎡`);
+        showFound(u.price, `${u.year}년 공동주택가격`);
+      } catch (err) { msg((err as Error).message); }
+    });
+    const put = (won: number) => { priceEl.value = Math.round(won / 1e4).toLocaleString('ko-KR'); render(c); };
+    $('set').addEventListener('click', () => put(found));
+    $('add').addEventListener('click', () => put(toNum(priceEl.value) * 1e4 + found));
   }
 
   /* ───── 휴대폰: 결과가 화면 밖에 있을 때 아래에 결과 띠 ───── */

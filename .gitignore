@@ -4,3 +4,6 @@ dist/
 .DS_Store
 .wrangler/
 .state/
+
+# wrangler dev 시크릿
+.dev.vars

@@ -2,6 +2,8 @@
 // 금액 단위는 모두 원. 세율표 기준일은 BASIS_DATE.
 
 export const BASIS_DATE = '2026년 7월';
+// 보유세·양도세는 2026년 12월 2일 국회 통과 세법(2027·2028년 시행분)까지 반영
+export const TAX_BASIS = '2026년 12월 2일 국회 통과 세법';
 
 /* ───── 표시 ───── */
 export const comma = (n: number) => Math.round(n).toLocaleString('ko-KR');
@@ -88,18 +90,59 @@ export function acquisition(i: AcqInput) {
 }
 
 /* ═════ 보유세 (재산세 + 종합부동산세) ═════ */
+// 2026.12.2 국회 통과 세법(종부세 2027년분·2028년분)까지 연도별로 계산한다.
+// 2028년 공정시장가액비율 80%(3주택 이상·조정지역 다주택)는 시행령에서 정할 정부안 수치다.
 const PROP_STD: Table = [[6e7, 0.001, 0], [1.5e8, 0.0015, 3e4], [3e8, 0.0025, 18e4], [Infinity, 0.004, 63e4]];
 const PROP_ONE: Table = [[6e7, 0.0005, 0], [1.5e8, 0.001, 3e4], [3e8, 0.002, 18e4], [Infinity, 0.0035, 63e4]];
-const CTAX_GEN: Table = [[3e8, 0.005, 0], [6e8, 0.007, 6e5], [12e8, 0.01, 24e5], [25e8, 0.013, 6e6], [50e8, 0.015, 11e6], [94e8, 0.02, 36e6], [Infinity, 0.027, 101.8e6]];
-const CTAX_MUL: Table = [[3e8, 0.005, 0], [6e8, 0.007, 6e5], [12e8, 0.01, 24e5], [25e8, 0.02, 14.4e6], [50e8, 0.03, 39.4e6], [94e8, 0.04, 89.4e6], [Infinity, 0.05, 183.4e6]];
+// 구간 상한과 세율만 주면 누진공제를 채운다
+function table(caps: number[], rates: number[]): Table {
+  let ded = 0;
+  return caps.map((cap, i) => {
+    if (i) ded += caps[i - 1] * (rates[i] - rates[i - 1]);
+    return [cap, rates[i], ded] as [number, number, number];
+  });
+}
+const CAPS = [3e8, 6e8, 12e8, 25e8, 50e8, 94e8, Infinity];
+const CTAX_GEN = table(CAPS, [0.005, 0.007, 0.01, 0.013, 0.015, 0.02, 0.027]);
+const CTAX_MUL = table(CAPS, [0.005, 0.007, 0.01, 0.02, 0.03, 0.04, 0.05]);
+const CTAX_GEN27 = table(CAPS, [0.005, 0.007, 0.013, 0.015, 0.02, 0.027, 0.035]);
+const CTAX_MUL27 = table(CAPS, [0.005, 0.007, 0.013, 0.02, 0.03, 0.04, 0.05]); // 2027 3주택 이상, 2028 모든 주택
 
-export interface HoldInput { price: number; homes: 1 | 2 | 3; urban: boolean; age: number; years: number }
+export type TaxYear = 2026 | 2027 | 2028;
+export interface HoldInput {
+  price: number; homes: 1 | 2 | 3; urban: boolean; age: number; years: number;
+  year?: TaxYear; live?: number; reside?: boolean; adj?: boolean; mainPrice?: number;
+}
 
 export const ageCredit = (age: number) => (age >= 70 ? 0.4 : age >= 65 ? 0.3 : age >= 60 ? 0.2 : 0);
 export const holdCredit = (y: number) => (y >= 15 ? 0.5 : y >= 10 ? 0.4 : y >= 5 ? 0.2 : 0);
 
+// 종부세 기본공제
+export function ctaxDeduct(year: TaxYear, homes: number, reside: boolean, price: number, mainPrice: number) {
+  if (homes === 1) return year === 2026 ? 12e8 : reside ? 14e8 : 12e8;
+  if (year === 2026) return 9e8;
+  return 4e8 + 5e8 * (price > 0 ? Math.min(1, Math.max(0, mainPrice) / price) : 0); // 4억 + 5억 × 거주 주택 비중
+}
+export function ctaxFair(year: TaxYear, homes: number, adj: boolean) {
+  if (year === 2026) return 0.6;
+  if (year === 2028 && (homes >= 3 || (homes === 2 && adj))) return 0.8;
+  return 0.7;
+}
+function ctaxTable(year: TaxYear, homes: number) {
+  if (year === 2026) return homes >= 3 ? CTAX_MUL : CTAX_GEN;
+  if (year === 2027) return homes >= 3 ? CTAX_MUL27 : CTAX_GEN27;
+  return CTAX_MUL27;
+}
+// 1세대 1주택 세액공제율: 나이 + 기간(2026 보유, 2027 거주와 보유 절반 중 큰 쪽, 2028 거주), 합계 80%
+export function creditRate(year: TaxYear, age: number, years: number, live: number) {
+  const period = year === 2026 ? holdCredit(years) : year === 2027 ? Math.max(holdCredit(live), holdCredit(years) / 2) : holdCredit(live);
+  return { age: ageCredit(age), period, total: Math.min(0.8, ageCredit(age) + period) };
+}
+export const creditCap = (year: TaxYear) => (year === 2026 ? Infinity : year === 2027 ? 8e6 : 6e6);
+
 export function holding(i: HoldInput) {
-  const single = i.homes === 1;
+  const year = i.year ?? 2026, single = i.homes === 1;
+  const live = i.live ?? 0, reside = i.reside ?? live > 0;
   // 재산세 공정시장가액비율: 1세대 1주택 특례 43~45%, 그 밖 60%
   const fair = single ? (i.price <= 3e8 ? 0.43 : i.price <= 6e8 ? 0.44 : 0.45) : 0.6;
   const pBase = i.price * fair;
@@ -107,19 +150,23 @@ export function holding(i: HoldInput) {
   const propEdu = p.tax * 0.2, propUrban = i.urban ? pBase * 0.0014 : 0;
   const propTotal = p.tax + propEdu + propUrban;
 
-  const deduct = single ? 12e8 : 9e8;
-  const cBase = Math.max(0, i.price - deduct) * 0.6;
-  const c = progressive(cBase, i.homes >= 3 ? CTAX_MUL : CTAX_GEN);
-  // 종부세 과세표준에 해당하는 재산세는 빼 준다(근사)
-  const overlap = c.tax > 0 ? Math.min(p.tax, progressive(cBase * fair, PROP_STD).tax) : 0;
+  const deduct = ctaxDeduct(year, i.homes, reside, i.price, i.mainPrice ?? 0);
+  const cFair = ctaxFair(year, i.homes, !!i.adj);
+  const cBase = Math.max(0, i.price - deduct) * cFair;
+  const c = progressive(cBase, ctaxTable(year, i.homes));
+  // 재산세 중복분: 재산세 × (종부세 과세표준 × 재산세 공정비율 × 0.4%) ÷ (재산세 표준세율로 계산한 세액)
+  const std = progressive(pBase, PROP_STD).tax;
+  const overlap = c.tax > 0 && std > 0 ? Math.min(c.tax, p.tax * Math.min(1, cBase * fair * 0.004 / std)) : 0;
   let ctax = Math.max(0, c.tax - overlap);
-  const creditRate = single ? Math.min(0.8, ageCredit(i.age) + holdCredit(i.years)) : 0;
-  const credit = ctax * creditRate;
+  const cr = single ? creditRate(year, i.age, i.years, live) : { age: 0, period: 0, total: 0 };
+  const credit = Math.min(ctax * cr.total, creditCap(year));
+  const capped = ctax * cr.total > creditCap(year);
   ctax -= credit;
   const ctaxRural = ctax * 0.2;
   return {
-    fair, pBase, propRate: p.rate, propTax: p.tax, propEdu, propUrban, propTotal,
-    deduct, cBase, ctaxRate: c.rate, ctaxGross: c.tax, overlap, creditRate, credit, ctax, ctaxRural,
+    year, fair, pBase, propRate: p.rate, propTax: p.tax, propEdu, propUrban, propTotal,
+    deduct, cFair, cBase, ctaxRate: c.rate, ctaxGross: c.tax, overlap,
+    creditRate: cr.total, creditAge: cr.age, creditPeriod: cr.period, credit, capped, ctax, ctaxRural,
     ctaxTotal: ctax + ctaxRural, total: propTotal + ctax + ctaxRural,
   };
 }
@@ -129,14 +176,27 @@ const INCOME: Table = [[14e6, 0.06, 0], [50e6, 0.15, 1.26e6], [88e6, 0.24, 5.76e
 export const incomeTax = (base: number) => progressive(base, INCOME);
 
 export type CgtCase = 'one' | 'general' | 'heavy2' | 'heavy3';
-export interface CgtInput { sale: number; buy: number; cost: number; hold: number; live: number; kind: CgtCase }
+export type SaleYear = 2026 | 2027 | 2028 | 2029;
+export interface CgtInput { sale: number; buy: number; cost: number; hold: number; live: number; kind: CgtCase; year?: SaleYear }
+
+// 다주택 중과 가산세율: 2027 +5·10%p, 2028 +10·15%p (한시 완화), 그 밖 +20·30%p
+export function heavyAdd(kind: CgtCase, year: SaleYear) {
+  if (kind !== 'heavy2' && kind !== 'heavy3') return 0;
+  const two = kind === 'heavy2';
+  if (year === 2027) return two ? 0.05 : 0.1;
+  if (year === 2028) return two ? 0.1 : 0.15;
+  return two ? 0.2 : 0.3;
+}
+// 1세대 1주택 장기보유특별공제 금액 한도: 2028년 20억, 2029년부터 10억
+export const ltdCap = (year: SaleYear) => (year === 2028 ? 20e8 : year >= 2029 ? 10e8 : Infinity);
 
 // 장기보유특별공제율(%)
-export function ltDeduction(kind: CgtCase, hold: number, live: number) {
+export function ltDeduction(kind: CgtCase, hold: number, live: number, year: SaleYear = 2026) {
   const h = Math.floor(hold), l = Math.floor(live);
   if (kind === 'heavy2' || kind === 'heavy3' || h < 3) return { rate: 0, holdPart: 0, livePart: 0, special: false };
   if (kind === 'one' && l >= 2) {
-    const holdPart = Math.min(40, 4 * h), livePart = Math.min(40, 4 * l);
+    const [hp, lp, hmax, lmax] = year <= 2027 ? [4, 4, 40, 40] : year === 2028 ? [2, 6, 20, 60] : [0, 8, 0, 80];
+    const holdPart = Math.min(hmax, hp * h), livePart = Math.min(lmax, lp * l);
     return { rate: holdPart + livePart, holdPart, livePart, special: true };
   }
   const rate = Math.min(30, 6 + 2 * (h - 3));
@@ -144,6 +204,7 @@ export function ltDeduction(kind: CgtCase, hold: number, live: number) {
 }
 
 export function capitalGains(i: CgtInput) {
+  const year = i.year ?? 2026;
   const notes: string[] = [];
   const gain = Math.max(0, i.sale - i.buy - i.cost);
   let taxable = gain, exempt = false;
@@ -151,11 +212,15 @@ export function capitalGains(i: CgtInput) {
     if (i.sale <= 12e8) { exempt = true; taxable = 0; }
     else taxable = gain * (i.sale - 12e8) / i.sale; // 12억 초과분만 과세
   }
-  const ltd = ltDeduction(i.kind, i.hold, i.live);
-  const ltdAmt = taxable * ltd.rate / 100;
+  const ltd = ltDeduction(i.kind, i.hold, i.live, year);
+  const ltdRaw = taxable * ltd.rate / 100;
+  const ltdAmt = ltd.special ? Math.min(ltdRaw, ltdCap(year)) : ltdRaw;
   const income = taxable - ltdAmt;
-  const base = Math.max(0, income - 2.5e6);
-  const add = i.kind === 'heavy2' ? 0.2 : i.kind === 'heavy3' ? 0.3 : 0;
+  // 2027년 양도분부터 10년 이상 거주한 1주택(양도가액 30억 이하)은 기본공제 2,500만원
+  const bigBasic = year >= 2027 && i.kind === 'one' && Math.floor(i.live) >= 10 && i.sale <= 30e8;
+  const basicDeduct = Math.min(bigBasic ? 2.5e7 : 2.5e6, Math.max(0, income));
+  const base = Math.max(0, income - basicDeduct);
+  const add = heavyAdd(i.kind, year);
   const basic = incomeTax(base);
   const heavyTax = basic.tax + base * add;
   const short = i.hold < 1 ? 0.7 : i.hold < 2 ? 0.6 : 0;
@@ -164,10 +229,12 @@ export function capitalGains(i: CgtInput) {
   const rateLabel = shortTax > heavyTax ? `단기 ${short * 100}%` : `${pct((basic.rate + add) * 100, 0)}${add ? ' (중과)' : ''}`;
   if (i.kind === 'one' && exempt) notes.push('1세대 1주택 비과세 요건을 갖췄고 양도가액이 12억원 이하라 양도세가 없습니다.');
   if (i.kind === 'one' && !exempt) notes.push('양도가액 12억원을 넘는 부분의 차익에만 과세합니다.');
-  if (i.kind === 'one' && !ltd.special && i.hold >= 3) notes.push('거주 2년 미만이라 1주택 장기보유특별공제(최대 80%) 대신 일반 공제(최대 30%)를 적용했습니다.');
-  if (add) notes.push('다주택 중과는 기본세율에 20%p(2주택) 또는 30%p(3주택 이상)를 더하고 장기보유특별공제를 빼지 않습니다. 중과 유예 여부는 양도 시점의 법령을 확인하세요.');
+  if (i.kind === 'one' && !ltd.special && i.hold >= 3) notes.push('거주 2년 미만이라 1주택 장기보유특별공제 대신 일반 공제(최대 30%)를 적용했습니다. 2028년 이후 거주하지 않은 1주택의 공제율은 시행령에서 달라질 수 있습니다.');
+  if (ltd.special && ltdRaw > ltdAmt) notes.push(`장기보유특별공제 금액이 ${year}년 한도 ${kor(ltdCap(year))}에 걸렸습니다.`);
+  if (bigBasic && !exempt) notes.push('10년 이상 거주한 1주택(양도가액 30억원 이하)이라 2027년 양도분부터 기본공제 2,500만원을 적용했습니다.');
+  if (add) notes.push(`조정대상지역 다주택 중과: ${year}년 양도는 기본세율에 ${pct(add * 100, 0)}p를 더하고 장기보유특별공제를 빼지 않습니다.${year === 2027 || year === 2028 ? ' 2027~2028년은 한시 완화된 가산세율입니다.' : ''}`);
   if (short) notes.push(`보유 ${i.hold < 1 ? '1년 미만' : '2년 미만'} 주택은 ${short * 100}% 단일세율과 비교해 큰 금액을 냅니다.`);
-  return { gain, exempt, taxable, ltd, ltdAmt, income, base, rateLabel, tax, local: tax * 0.1, total: tax * 1.1, notes };
+  return { year, gain, exempt, taxable, ltd, ltdRaw, ltdAmt, basicDeduct, income, base, add, rateLabel, tax, local: tax * 0.1, total: tax * 1.1, notes };
 }
 
 /* ═════ 중개보수 (서울시 조례) ═════ */

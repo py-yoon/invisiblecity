@@ -31,7 +31,8 @@ t('생애최초 감면 200만원 한도', () => {
 t('보유세 1주택 공시 15억', () => {
   const r = c.holding({ price: 15e8, homes: 1, urban: true, age: 50, years: 6 });
   near(r.propTax, 2.07e6); near(r.cBase, 1.8e8); near(r.ctaxGross, 9e5);
-  near(r.overlap, 91500); near(r.total, 4205160, 2);
+  // 중복분 = 207만 × (1.8억 × 45% × 0.4%) ÷ 207만 = 32.4만
+  near(r.overlap, 324000); near(r.total, 3981960, 2);
 });
 t('종부세 3주택 중과표', () => {
   const r = c.holding({ price: 40e8, homes: 3, urban: false, age: 0, years: 0 });
@@ -47,6 +48,47 @@ t('양도세 비과세·단기·중과', () => {
   near(s.tax, (1e8 - 2.5e6) * 0.6);
   const h = c.capitalGains({ sale: 6e8, buy: 5e8, cost: 0, hold: 5, live: 0, kind: 'heavy3' });
   assert.equal(h.ltd.rate, 0); near(h.tax, 97.5e6 * 0.35 - 15.44e6 + 97.5e6 * 0.3);
+});
+t('종부세 2027·2028 개정 (1주택 공시 20억·26억)', () => {
+  // 실거주 2027: (20억−14억)×70% = 4.2억 → 3억×0.5% + 1.2억×0.7% = 234만
+  const a = c.holding({ price: 20e8, homes: 1, urban: false, age: 50, years: 4, live: 4, reside: true, year: 2027 });
+  assert.equal(a.deduct, 14e8); near(a.cBase, 4.2e8); near(a.ctaxGross, 2.34e6);
+  // 비거주 2027: 공제 12억, 8억×70% = 5.6억 → 150만 + 2.6억×0.7% = 332만
+  const b = c.holding({ price: 20e8, homes: 1, urban: false, age: 50, years: 4, live: 0, reside: false, year: 2027 });
+  assert.equal(b.deduct, 12e8); near(b.ctaxGross, 3.32e6);
+  // 26억 실거주: 12억×70% = 8.4억 → 150 + 210 + 2.4억×1.3% = 672만
+  near(c.holding({ price: 26e8, homes: 1, urban: false, age: 50, years: 4, live: 4, reside: true, year: 2027 }).ctaxGross, 6.72e6);
+  // 2028 과세표준 12억 초과는 2%
+  const d = c.holding({ price: 40e8, homes: 1, urban: false, age: 50, years: 4, live: 4, reside: true, year: 2028 });
+  near(d.cBase, 18.2e8); near(d.ctaxGross, 1.5e6 + 2.1e6 + 6e8 * 0.013 + 6.2e8 * 0.02);
+});
+t('종부세 세액공제 한도·2027 기간공제', () => {
+  // 70세 15년 보유·2년 거주: 2027 기간 = max(0, 50%/2) = 25% → 40+25 = 65%
+  const r = c.holding({ price: 40e8, homes: 1, urban: false, age: 70, years: 15, live: 2, reside: true, year: 2027 });
+  assert.equal(r.creditRate, 0.65); assert.ok(r.capped); near(r.credit, 8e6);
+  assert.equal(c.holding({ price: 40e8, homes: 1, urban: false, age: 70, years: 15, live: 15, reside: true, year: 2028 }).credit, 6e6);
+});
+t('종부세 다주택 공제 4억 + 5억 × 거주 비중', () => {
+  // 12억+8억 2주택, 12억 집 거주 → 7억 / 둘 다 비거주 → 4억
+  assert.equal(c.holding({ price: 20e8, homes: 2, urban: false, age: 0, years: 0, mainPrice: 12e8, year: 2027 }).deduct, 7e8);
+  assert.equal(c.holding({ price: 20e8, homes: 2, urban: false, age: 0, years: 0, mainPrice: 0, year: 2027 }).deduct, 4e8);
+  assert.equal(c.holding({ price: 20e8, homes: 2, urban: false, age: 0, years: 0, adj: true, year: 2028 }).cFair, 0.8);
+});
+t('양도세 판 해별 장기보유특별공제·중과·기본공제', () => {
+  const base = { sale: 30e8, buy: 10e8, cost: 0, hold: 10, live: 2, kind: 'one' };
+  assert.equal(c.capitalGains({ ...base, year: 2027 }).ltd.rate, 48);
+  assert.equal(c.capitalGains({ ...base, year: 2028 }).ltd.rate, 32);
+  assert.equal(c.capitalGains({ ...base, year: 2029 }).ltd.rate, 16);
+  // 10년 거주 2027: 기본공제 2,500만
+  assert.equal(c.capitalGains({ ...base, live: 10, year: 2027 }).basicDeduct, 2.5e7);
+  assert.equal(c.capitalGains({ ...base, live: 10, year: 2026 }).basicDeduct, 2.5e6);
+  // 공제 금액 한도 2029년 10억: 차익 100억 × (110억−12억)/110억 × 80%
+  const big = c.capitalGains({ sale: 110e8, buy: 10e8, cost: 0, hold: 10, live: 10, kind: 'one', year: 2029 });
+  near(big.ltdAmt, 10e8);
+  const h = { sale: 6e8, buy: 4e8, cost: 0, hold: 5, live: 0, kind: 'heavy2' };
+  assert.equal(c.capitalGains({ ...h, year: 2027 }).add, 0.05);
+  assert.equal(c.capitalGains({ ...h, year: 2028 }).add, 0.1);
+  assert.equal(c.capitalGains({ ...h, year: 2029 }).add, 0.2);
 });
 t('중개보수 구간 경계와 한도', () => {
   near(c.brokerage('sale', 9e8, 0).fee, 4.5e6);
