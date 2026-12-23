@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2차 공공기관 지방이전 지도</title>
+<meta name="description" content="2026년 12월 23일 발표된 2차 공공기관 지방이전 174곳의 현재 본사 위치와 옮겨 갈 지역을 지도에서 본다.">
+<meta property="og:title" content="2차 공공기관 지방이전 지도">
+<meta property="og:description" content="수도권 공공기관 174곳이 지금 어디에 있고 어디로 옮기는지 지도로 본다.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://invisiblecity.co.kr/relocation/">
+<link rel="canonical" href="https://invisiblecity.co.kr/relocation/">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9L5W7TM5G2"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9L5W7TM5G2');</script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: #1c2430; }
+  body { display: flex; }
+  #side { width: 340px; display: flex; flex-direction: column; border-right: 1px solid #d8dde5; background: #fff; }
+  /* 네이버 지도가 #map 의 position 을 덮어써서 감싸는 칸에 크기를 준다 */
+  #mapWrap { flex: 1; position: relative; min-width: 0; min-height: 0; } #map { width: 100%; height: 100%; }
+  #mapErr { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; background: #fff4e0; color: #7a4b00; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+  .dot { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.5); cursor: pointer; }
+  .dot.chk { border-color: #e07a00; }
+  .pop { padding: 8px 10px; font-size: 12px; line-height: 1.6; max-width: 260px; }
+  header { padding: 14px 16px 8px; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  .sub { font-size: 12px; color: #5b6675; line-height: 1.5; }
+  #chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; }
+  .chip { border: 1px solid #c9d0da; background: #fff; border-radius: 14px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .chip i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+  .chip[aria-pressed="true"] { background: #1c2430; color: #fff; border-color: #1c2430; }
+  #q { margin: 4px 16px 8px; padding: 8px 10px; border: 1px solid #c9d0da; border-radius: 6px; font: inherit; font-size: 13px; }
+  #list { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid #e6e9ee; }
+  #list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #eef0f3; background: #fff; padding: 8px 16px; font: inherit; cursor: pointer; }
+  #list button:hover, #list button:focus-visible { background: #f2f5f9; }
+  .nm { font-size: 13px; font-weight: 600; }
+  .mv { font-size: 12px; color: #5b6675; margin-top: 2px; }
+  .mv b { font-weight: 600; }
+  .warn { color: #b25a00; }
+  .cnt { display: inline-block; background: #1c2430; color: #fff; border: 2px solid #fff; border-radius: 16px; padding: 2px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  footer { padding: 8px 16px; font-size: 11px; color: #5b6675; line-height: 1.5; border-top: 1px solid #e6e9ee; }
+  @media (max-width: 760px) { body { flex-direction: column-reverse; } #side { width: 100%; height: 46%; border-right: 0; border-top: 1px solid #d8dde5; } }
+</style>
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1>2차 공공기관 지방이전 지도</h1>
+    <div class="sub">2026-12-23 정부 발표 기준. 점은 현재 위치, 선은 옮겨 갈 지역입니다. <span id="total"></span> <a href="/2차-공공기관-지방이전-지도-현재-위치-종전부동산/" target="_top">설명 글 보기</a></div>
+  </header>
+  <div id="chips" role="group" aria-label="이전 지역 고르기"></div>
+  <input id="q" type="search" placeholder="기관 이름·주소 찾기" aria-label="기관 이름·주소 찾기">
+  <ul id="list"></ul>
+  <footer>이전 지역 안의 세부 입지는 대부분 정해지지 않아, 혁신도시 등 대표 지점에 표시했습니다. 현재 위치는 네이버 장소 검색 결과이며 <span class="warn">주황색 표시</span>는 본사 여부를 다시 확인해야 하는 곳입니다.</footer>
+</aside>
+<div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
+
+<script>window.navermap_authFailure = () => { document.getElementById('mapErr').hidden = false; };</script>
+<script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=nbhyehsios"></script>
+<script src="data.js"></script>
+<script>
+const N = naver.maps, ll = (lat, lng) => new N.LatLng(lat, lng);
+const map = new N.Map('map', { center: ll(36.3, 127.8), zoom: 7, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
+const info = new N.InfoWindow({ borderColor: '#c9d0da', disableAnchor: false });
+
+const regions = [...new Set(ORGS.map(o => o.region))];
+const colorOf = r => REGION_COLOR[r] || '#555';
+let active = null, query = '';
+let overlays = [];
+const markers = new Map();
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function visible() {
+  return ORGS.filter(o => (!active || o.region === active) &&
+    (!query || (o.name + ' ' + o.addr).includes(query)));
+}
+
+function popup(o) {
+  return `<div class="pop"><b>${esc(o.name)}</b><br>현재 : ${esc(o.addr || '주소 미확인')}<br>이전 : ${esc(DEST[o.to].label)}` +
+    (o.note ? `<br>${esc(o.note)}` : '') + (o.conf !== '높음' ? '<br><span class="warn">위치 재확인 필요</span>' : '') + '</div>';
+}
+
+function draw(fit) {
+  overlays.forEach(x => x.setMap(null)); overlays = []; markers.clear(); info.close();
+  const rows = visible(), perDest = {};
+  for (const o of rows) {
+    perDest[o.to] = (perDest[o.to] || 0) + 1;
+    if (o.lat == null) continue;
+    const c = colorOf(o.region), from = ll(o.lat, o.lng), d = DEST[o.to];
+    overlays.push(new N.Polyline({ map, path: [from, ll(d.lat, d.lng)], strokeColor: c, strokeWeight: active ? 2 : 1, strokeOpacity: active ? 0.75 : 0.4, clickable: false }));
+    const m = new N.Marker({ map, position: from, title: o.name,
+      icon: { content: `<i class="dot${o.conf === '높음' ? '' : ' chk'}" style="background:${c}"></i>`, anchor: new N.Point(8, 8) } });
+    N.Event.addListener(m, 'click', () => { info.setContent(popup(o)); info.open(map, m); });
+    overlays.push(m); markers.set(o.name, { m, o });
+  }
+  for (const [k, n] of Object.entries(perDest)) {
+    const d = DEST[k];
+    overlays.push(new N.Marker({ map, position: ll(d.lat, d.lng), clickable: false, zIndex: 200,
+      icon: { content: `<span class="cnt" style="background:${colorOf(d.region)}">${esc(d.label)} ${n}</span>`, anchor: new N.Point(10, 12) } }));
+  }
+  document.getElementById('list').innerHTML = rows.map(o =>
+    `<li><button data-i="${ORGS.indexOf(o)}"><div class="nm">${esc(o.name)}</div>` +
+    `<div class="mv${o.conf !== '높음' ? ' warn' : ''}">${esc(o.addr || '주소 미확인')} → <b>${esc(DEST[o.to].label)}</b></div></button></li>`).join('');
+  if (fit) {
+    const pts = rows.filter(o => o.lat != null).flatMap(o => [ll(o.lat, o.lng), ll(DEST[o.to].lat, DEST[o.to].lng)]);
+    if (pts.length) { const bd = new N.LatLngBounds(pts[0], pts[0]); pts.forEach(p => bd.extend(p)); map.fitBounds(bd, { top: 40, right: 40, bottom: 40, left: 40 }); }
+  }
+}
+
+const chips = document.getElementById('chips');
+chips.innerHTML = regions.map(r =>
+  `<button class="chip" aria-pressed="false" data-r="${esc(r)}"><i style="background:${colorOf(r)}"></i>${esc(r)} ${ORGS.filter(o => o.region === r).length}</button>`).join('');
+chips.addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  active = active === b.dataset.r ? null : b.dataset.r;
+  for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.r === active);
+  draw(true);
+});
+document.getElementById('q').addEventListener('input', e => { query = e.target.value.trim(); draw(false); });
+document.getElementById('list').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const hit = markers.get(ORGS[b.dataset.i].name);
+  if (hit) { map.setCenter(hit.m.getPosition()); map.setZoom(16); info.setContent(popup(hit.o)); info.open(map, hit.m); }
+});
+document.getElementById('total').textContent = `모두 ${ORGS.length}곳(수도권 ${ORGS.filter(o => !/^세종/.test(o.addr)).length}곳).`;
+draw(false);
+</script>
+</body>
+</html>
