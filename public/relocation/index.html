@@ -68,6 +68,8 @@ const N = naver.maps, ll = (lat, lng) => new N.LatLng(lat, lng);
 const map = new N.Map('map', { center: ll(36.3, 127.8), zoom: 7, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
 const far = () => document.getElementById('map').classList.toggle('far', map.getZoom() < 9);
 N.Event.addListener(map, 'zoom_changed', far); far();
+// 네이버 지도는 칸 크기가 바뀌어도 스스로 맞추지 않는다
+window.addEventListener('resize', () => { const w = document.getElementById('mapWrap'); map.setSize(new N.Size(w.clientWidth, w.clientHeight)); });
 const info = new N.InfoWindow({ borderColor: '#c9d0da', disableAnchor: false });
 
 const regions = [...new Set(ORGS.map(o => o.region))];
