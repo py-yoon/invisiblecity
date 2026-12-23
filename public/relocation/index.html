@@ -12,6 +12,7 @@
 <link rel="canonical" href="https://invisiblecity.co.kr/relocation/">
 <script>
 // 측정·광고는 라이브 주소에서만 싣는다(로컬 확인이 통계에 섞이지 않게)
+if (window.top !== window.self) document.documentElement.classList.add('framed');
 window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 if (location.hostname === 'invisiblecity.co.kr') {
@@ -30,11 +31,14 @@ if (location.hostname === 'invisiblecity.co.kr') {
 </script>
 <style>
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: #1c2430; }
-  body { display: flex; }
+  html, body { margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: #1c2430; }
+  #app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+  #about { max-width: 760px; margin: 0 auto; padding: 24px 16px 96px; font-size: 14px; line-height: 1.7; }
+  #about h2 { font-size: 16px; margin: 0 0 8px; }
+  html.framed #about { display: none; }
   #side { width: 340px; display: flex; flex-direction: column; border-right: 1px solid #d8dde5; background: #fff; }
   /* 네이버 지도가 #map 의 position 을 덮어써서 감싸는 칸에 크기를 준다 */
-  #mapWrap { flex: 1; position: relative; min-width: 0; min-height: 0; } #map { width: 100%; height: 100%; }
+  #mapWrap { flex: 1 0 50%; position: relative; min-width: 0; min-height: 0; } #map { width: 100%; height: 100%; }
   #mapErr { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; background: #fff4e0; color: #7a4b00; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
   .dot { display: block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 2px rgba(0,0,0,.5); cursor: pointer; }
   .dot.chk { border-color: #e07a00; }
@@ -59,10 +63,11 @@ if (location.hostname === 'invisiblecity.co.kr') {
   .cnt small { font-weight: 400; opacity: .9; margin-left: 5px; }
   .notice { margin: 6px 0 0; padding: 6px 8px; background: #fff4e0; color: #7a4b00; border-radius: 6px; font-size: 12px; line-height: 1.5; }
   footer { padding: 8px 16px; font-size: 11px; color: #5b6675; line-height: 1.5; border-top: 1px solid #e6e9ee; }
-  @media (max-width: 760px) { body { flex-direction: column-reverse; } #side { width: 100%; height: 50%; display: block; overflow-y: auto; border-right: 0; border-top: 1px solid #d8dde5; } #list { overflow: visible; } #q { display: block; width: calc(100% - 32px); } }
+  @media (max-width: 760px) { #app { flex-direction: column-reverse; } #mapWrap { flex: 0 0 55%; } #side { width: 100%; flex: 1 1 0; min-height: 0; display: block; overflow-y: auto; border-right: 0; border-top: 1px solid #d8dde5; } #list { overflow: visible; } #q { display: block; width: calc(100% - 32px); } }
 </style>
 </head>
 <body>
+<div id="app">
 <aside id="side">
   <header>
     <h1>2차 공공기관 지방이전 지도</h1>
@@ -75,6 +80,13 @@ if (location.hostname === 'invisiblecity.co.kr') {
   <footer>현재 위치는 네이버 장소 검색 결과이며 <span class="warn">주황색 표시</span>는 본사 여부를 다시 확인해야 하는 곳입니다.</footer>
 </aside>
 <div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
+</div>
+<section id="about">
+  <h2>이 지도에 대해</h2>
+  <p>2026년 12월 23일 정부가 발표한 제2차 공공기관 지방이전 계획의 대상 기관을 지도에 옮겼습니다. 수도권 174곳과, 세종에서 부산으로 옮기는 2곳을 더해 176곳입니다.</p>
+  <p>점은 현재 본사 위치입니다. 네이버 장소 검색으로 찾았고 일부는 기관 누리집 주소로 다시 확인했습니다. 옮겨 갈 곳은 시도(일부는 시·군)까지만 발표되어 점선 원으로 대략의 지역만 표시했습니다. 원 안의 어느 건물이나 땅을 가리키는 것이 아닙니다.</p>
+  <p>기관 명단은 <a href="/2차-공공기관-지방이전-174곳-전체-명단-지역별-배치/">전체 명단 글</a>에, 떠난 자리의 처리 방침은 <a href="/2차-공공기관-지방이전-지도-현재-위치-종전부동산/">공공기관 174곳이 떠나는 자리</a> 글에 정리했습니다.</p>
+</section>
 
 <script>window.navermap_authFailure = () => { document.getElementById('mapErr').hidden = false; };</script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=nbhyehsios"></script>
