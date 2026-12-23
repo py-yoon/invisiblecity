@@ -10,8 +10,24 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://invisiblecity.co.kr/relocation/">
 <link rel="canonical" href="https://invisiblecity.co.kr/relocation/">
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-9L5W7TM5G2"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-9L5W7TM5G2');</script>
+<script>
+// 측정·광고는 라이브 주소에서만 싣는다(로컬 확인이 통계에 섞이지 않게)
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+if (location.hostname === 'invisiblecity.co.kr') {
+  // 블로그 본문과 같은 동의 모드 : 유럽 방문자는 동의 전까지 저장 거부
+  gtag('consent', 'default', {
+    ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied',
+    region: ['AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI','FR','GB','GR','HR','HU','IE','IS','IT','LI','LT','LU','LV','MT','NL','NO','PL','PT','RO','SE','SI','SK','CH'],
+  });
+  gtag('js', new Date());
+  gtag('config', 'G-9L5W7TM5G2');
+  const load = (src, cross) => { const s = document.createElement('script'); s.async = true; s.src = src; if (cross) s.crossOrigin = 'anonymous'; document.head.appendChild(s); };
+  load('https://www.googletagmanager.com/gtag/js?id=G-9L5W7TM5G2');
+  // 글 안에 삽입된 화면(iframe)에는 광고를 싣지 않는다. 바깥 글에 이미 광고가 있다.
+  if (window.top === window.self) load('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3661100956787514', true);
+}
+</script>
 <style>
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: #1c2430; }
