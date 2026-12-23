@@ -31,7 +31,8 @@ gtag('config', 'G-9L5W7TM5G2');
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;-webkit-font-smoothing:antialiased}
 a{color:inherit}
 #side{position:fixed;top:var(--icbar);left:0;bottom:0;width:var(--side);overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);z-index:5}
-#mapwrap{position:fixed;top:var(--icbar);left:var(--side);right:0;bottom:0;background:#dfe6ea}
+/* z-index : 자동 광고가 본문 흐름에 끼워 넣는 상자가 지도를 덮지 않게 */
+#mapwrap{z-index:4;position:fixed;top:var(--icbar);left:var(--side);right:0;bottom:0;background:#dfe6ea}
 #map{position:absolute;inset:0}
 .pad{padding:22px 22px 0}
 .kicker{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--accent)}
