@@ -91,3 +91,11 @@
 - architects.ts kim-chan-joong awards: "한국건축문화대상 대상"은 웹에서 확인하지 못했다. "영국 월페이퍼 디자인 어워드 최고 리조트상"은 2019년 월페이퍼 디자인 어워드 수상까지만 확인했고 부문명은 확인하지 못했다.
 - architectures.ts place-one-samseong: "UHPC 원형 디스크 패널 178개"라고 적혀 있으나 Red Dot 자료는 디스크 138개로 적는다. 확인 필요.
 - architectures.ts kosmos-resort-ulleungdo: "2021년과 2022년 월드 럭셔리 호텔 어워즈 럭셔리 허니문 리조트 부문" 가운데 2021년 수상은 경북매일 2021-10 보도상 럭셔리 빌라 리조트 부문이다. 허니문 부문은 2022년.
+
+## 해외-건축가-알바로-시자
+
+지도 데이터 확인 메모 (archi2 src/data/architectures.ts)
+- mimesis-art-museum: architect 가 알바로 시자 단독으로 되어 있으나, 웹 자료(ArchDaily, Dezeen)는 카를로스 카스타네이라·김준성 공동 설계로 적는다.
+- amorepacific-mizium-yongin: architect 의 '김종규' 참여, designStory·award 의 '제34회 한국건축가협회상' 수상은 웹에서 확인하지 못해 글에 쓰지 않았다.
+- sayuwon-soyoheon-sodae: yearBuilt 2017, periodDetail '소요헌 2017년, 소대 2019년 준공' 은 웹에서 확인하지 못했다. 주소 '치산효령로 1176' 도 확인하지 못했다.
+- anyang-pavilion-siza: '아시아 최초 완공작' 은 경기일보 한 곳의 보도로만 확인돼 글에서는 출처를 밝혀 썼다.
