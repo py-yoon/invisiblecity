@@ -3,6 +3,7 @@
 //   node scripts/digest.mjs factory 2026-11-01   공장용지 지도: 기준일에 접수 중인 산업용지·자족용지 공고
 //   node scripts/digest.mjs retrack 2026-10      RETRACK: 그 달에 진행 단계가 바뀐 서울 정비사업
 //   node scripts/digest.mjs retrack-week 2026-11-02  RETRACK: 기준일까지 7일 동안 단계가 바뀐 정비사업(월요일 글)
+//   node scripts/digest.mjs brief 2026-12-28 [메모.md]  주간 개발·PF 브리핑: 단계 변화·채무보증·공매·공모·분양. 메모는 맨 위 "이번 주 볼 것"에 들어간다
 //   node scripts/digest.mjs gu next              RETRACK 자치구 정비사업 현황: 아직 안 쓴 구 중 사업 많은 순(또는 구 이름)
 //   node scripts/digest.mjs apt next              RETRACK 구별 대장아파트: 이 데이터로 아직 안 쓴 권역(또는 권역 이름)
 //   node scripts/digest.mjs applyhome [날짜]      청약홈: 접수를 마친 아파트 청약 경쟁률·새로 공개된 당첨가점(매일, 이미 쓴 단지는 뺀다)
@@ -154,6 +155,60 @@ function retrack(month) {
 function retrackWeek(ref) {
   const from = new Date(Date.parse(ref) - 6 * 864e5).toISOString().slice(0, 10);
   stageDigest({ from, to: ref, label: `${md(from)}~${md(ref)}`, span: '한 주 동안', slug: `서울-재개발-재건축-단계-변화-주간-${ref}`, weekly: true });
+}
+
+// ── 주간 개발·PF 브리핑: RETRACK 자료를 한 편으로 묶는다 ─────────────────
+const eokUnit = (n) => (n >= 1e4 ? `${num(Math.floor(n / 1e4))}조${n % 1e4 ? ` ${num(n % 1e4)}억` : ''}` : `${num(n)}억`);
+
+function brief(ref, noteFile) {
+  const W = (f) => readJson(path.join(RETRACK_DIR, 'web/data', f));
+  const R = 'https://retrack.invisiblecity.co.kr';
+  const from = addDays(ref, -6);
+  const inWeek = (d) => d >= from && d <= ref;
+  const meta = W('meta.json'), pf = W('pf-guarantees.json'), dev = W('dev-projects.json'), onbid = W('onbid.json'), off = W('public-offerings.json');
+  // 주 1회 수집분이 빠진 채로 "변화 없음"이라고 쓰지 않게 막는다.
+  for (const [name, d] of [['정비사업', meta.dataDate], ['채무보증', pf.asOf], ['공매', onbid.asOf]])
+    if (!(d >= from)) throw new Error(`${name} 자료가 ${d} 것이다. seoul-redev 를 pull 하고 다시 실행한다`);
+
+  const stages = W('updates.json').filter((x) => x.kind === 'stage' && inWeek(x.date));
+  const units = new Map(W('projects.json').map((p) => [p.slug, p.totalUnits]));
+  const loans = pf.items.filter((x) => inWeek(x.date) && !x.superseded_by).sort((a, b) => b.debtEok - a.debtEok);
+  // 허가 자료는 월 1회 갱신이라, 새로 갱신된 주에만 최근 60일 허가·착공을 싣는다.
+  const since = addDays(dev.generatedAt, -60);
+  const permits = inWeek(dev.generatedAt) ? dev.projects.filter((x) => x.permitDate >= since || x.startDate >= since) : [];
+  const sales = onbid.items.filter((x) => x.bidEnd > ref).sort((a, b) => a.bidEnd.localeCompare(b.bidEnd));
+  const until = addDays(ref, 21);
+  const offers = off.items.map((x) => ({ ...x, due: (x.next?.match(/\d{4}-\d{2}-\d{2}[^,.]*/g) ?? []).find((t) => t.slice(0, 10) >= ref && t.slice(0, 10) <= until) }))
+    .filter((x) => x.due).sort((a, b) => a.due.localeCompare(b.due));
+  const sale = fs.readdirSync(POSTS).filter((f) => f >= `분양-일정-${from}.md` && f <= `분양-일정-${ref}.md`).sort().at(-1);
+  const saleTitle = sale && fs.readFileSync(path.join(POSTS, sale), 'utf8').match(/^title: "아파트 분양 일정 \((.+)\)"$/m)?.[1];
+
+  const parts = [`${md(from)}부터 ${md(ref)}까지 한 주 동안 바뀐 서울 정비사업, 건설사 채무보증 공시, 공매, 민간사업자 공모, 분양 일정을 한 편으로 묶었다.`];
+  if (noteFile) parts.push(`## 이번 주 볼 것\n\n${fs.readFileSync(noteFile, 'utf8').trim()}`);
+  parts.push(`## 정비사업 단계 변화 ${stages.length}건\n\n` + (stages.length
+    ? table(['사업', '자치구', '단계 변화', '계획 세대수'], stages.map((x) => [`[${x.name}](${R}/project/${encodeURIComponent(x.slug)}/)`, x.gu, x.summary, units.get(x.slug) ? num(units.get(x.slug)) : '-']))
+    : '이번 주에 단계가 바뀐 사업은 없다.'));
+  parts.push(`## 건설사 채무보증 공시 ${loans.length}건\n\n` + (loans.length
+    ? table(['공시일', '보증 회사', '채무자', '구분', '채무금액(원)', '보증 종료'], loans.map((x) => [md(x.date), x.guarantor, `[${x.debtor}](${x.url})`, x.kind, x.debtEok ? eokUnit(x.debtEok) : '-', x.end ?? '-']))
+    : '이번 주에 나온 공시는 없다.') + `\n\n지난 공시와 개별 대출은 [PF·브릿지 딜북](${R}/pf/)에 모아 둔다.`);
+  if (permits.length) parts.push(`## 서울 대형 민간개발 허가·착공 ${permits.length}건\n\n` +
+    table(['사업', '자치구', '용도', '허가', '착공', '대지(평)'], permits.map((x) => [`[${x.name}](${R}/dev/${encodeURIComponent(x.slug)}/)`, x.gu, x.use, x.permitDate ?? '-', x.startDate ?? '-', num(x.siteAreaPy)])));
+  if (sales.length) parts.push(`## 입찰이 남은 서울 대형 공매 ${sales.length}건\n\n` +
+    table(['물건', '입찰 마감', '감정가(원)', '최저입찰가(원)', '유찰'], sales.map((x) => [`[${x.name}](${x.url})`, md(x.bidEnd), x.appraisal ? eokUnit(Math.round(x.appraisal / 1e8)) : '-', eokUnit(Math.round(x.minBid / 1e8)), `${x.failed}회`])) +
+    `\n\n${md(onbid.asOf)} 온비드 기준이다. 전체 목록은 [서울 대형 공매](${R}/dev/auction/)에서 본다.`);
+  if (offers.length) parts.push(`## 3주 안에 일정이 있는 민간사업자 공모 ${offers.length}건\n\n` +
+    table(['사업지', '자치구', '다음 일정'], offers.map((x) => [x.name, x.gu, x.due])) + `\n\n${md(off.asOf)}에 확인한 일정이다. 공모 조건은 [공모사업](${R}/dev/offering/)에 있다.`);
+  if (saleTitle) parts.push(`## 아파트 분양 일정\n\n${saleTitle}가 청약을 받는다. 단지별 접수일과 분양가는 [분양 일정](/분양-일정/)에 있다.`);
+  parts.push('## 출처\n\n- 서울시 정비사업 정보몽땅, 금융감독원 전자공시(DART), 온비드, 청약홈, 국토교통부 건축HUB\n\n단계 변화의 날짜는 RETRACK이 바뀐 단계를 처음 읽은 날이라 실제 인가일과 며칠 차이가 날 수 있다. 투자 권유가 아니며, 입찰과 청약 전에는 공고 원문을 확인한다.');
+
+  writePost({
+    slug: `주간-개발-브리핑-${ref}`,
+    title: `주간 개발·PF 브리핑 (${md(from)}~${md(ref)})`,
+    categories: ['주간 브리핑'],
+    tags: ['주간 브리핑', '부동산 PF', '정비사업', '공매', '채무보증', '공모사업', '분양'],
+    description: `${md(from)}~${md(ref)} 서울 정비사업 단계 변화 ${stages.length}건, 건설사 채무보증 공시 ${loans.length}건, 입찰이 남은 대형 공매 ${sales.length}건, 3주 안에 일정이 있는 민간사업자 공모 ${offers.length}건을 정리했다.`,
+    body: parts.join('\n\n'),
+  });
 }
 
 function stageDigest({ from, to, label, span, slug, weekly = false }) {
@@ -515,16 +570,17 @@ async function applySchedule(ref) {
   });
 }
 
-const [kind, arg] = process.argv.slice(2);
+const [kind, arg, noteFile] = process.argv.slice(2);
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 if (kind === 'applyhome') await applyResult(arg ?? today());
 else if (kind === 'applyhome-week') await applySchedule(arg ?? today());
 else if (kind === 'factory' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) factory(arg);
 else if (kind === 'retrack' && /^\d{4}-\d{2}$/.test(arg ?? '')) retrack(arg);
 else if (kind === 'retrack-week' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) retrackWeek(arg);
+else if (kind === 'brief' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) brief(arg, noteFile);
 else if (kind === 'apt' && arg) apt(arg);
 else if (kind === 'gu' && arg) guReport(arg);
 else {
-  console.error('사용법: node scripts/digest.mjs applyhome [YYYY-MM-DD] | applyhome-week [YYYY-MM-DD] | factory YYYY-MM-DD | retrack YYYY-MM | retrack-week YYYY-MM-DD | apt 동남권 | gu 영등포구|next');
+  console.error('사용법: node scripts/digest.mjs applyhome [YYYY-MM-DD] | applyhome-week [YYYY-MM-DD] | factory YYYY-MM-DD | retrack YYYY-MM | retrack-week YYYY-MM-DD | brief YYYY-MM-DD [메모.md] | apt 동남권 | gu 영등포구|next');
   process.exit(1);
 }

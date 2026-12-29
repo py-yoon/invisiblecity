@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import PostList from '../components/PostList.astro';
 import Sidebar from '../components/Sidebar.astro';
 import Apps from '../components/Apps.astro';
+import AnalysisSection from '../components/AnalysisSection.astro';
 import FeedSection from '../components/FeedSection.astro';
 import { getPosts, isFeed, PER_PAGE } from '../lib/site';
 const all = await getPosts();
@@ -22,7 +23,7 @@ const jsonld = [{
 ---
 <Base description={DESC} jsonld={jsonld}>
   <div class="with-sidebar">
-    <div class="content"><h1 class="sr-only">보이지 않는 도시연구소 invisiblecity</h1><Apps /><FeedSection posts={all} /><PostList posts={posts.slice(0, PER_PAGE)} pages={Math.ceil(posts.length / PER_PAGE)} /></div>
+    <div class="content"><h1 class="sr-only">보이지 않는 도시연구소 invisiblecity</h1><Apps /><AnalysisSection posts={posts} /><FeedSection posts={all} /><PostList posts={posts.slice(0, PER_PAGE)} pages={Math.ceil(posts.length / PER_PAGE)} /></div>
     <Sidebar />
   </div>
 </Base>

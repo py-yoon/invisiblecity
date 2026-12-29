@@ -1,0 +1,24 @@
+---
+import { type Post, categoryUrl, postUrl, postSlug, fmtDate } from '../lib/site';
+const { posts } = Astro.props as { posts: Post[] };
+// 대장아파트 순위는 자동 글이라 뺀다
+const written = posts.filter((p) => !postSlug(p).includes('대장아파트'));
+const cols = [
+  { name: '부동산·금융', categories: ['부동산'] },
+  { name: '개발·세금', categories: ['주택사업', '도시개발사업', '부담금/세금'] },
+].map((c) => ({ ...c, items: written.filter((p) => p.data.categories.some((k) => c.categories.includes(k))).slice(0, 4) }));
+---
+<section class="feed" aria-labelledby="analysis-title">
+  <h2 id="analysis-title">개발·금융 분석</h2>
+  <div class="feed-cols">
+    {cols.map((c) => (
+      <div>
+        <h3>{c.name}</h3>
+        <ul class="recent">
+          {c.items.map((p) => <li><a href={postUrl(p)}>{p.data.title}</a><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time></li>)}
+        </ul>
+        <p>{c.categories.map((k, i) => <>{i > 0 && ' · '}<a href={categoryUrl(k)}>{k} 글 모두 보기</a></>)}</p>
+      </div>
+    ))}
+  </div>
+</section>
