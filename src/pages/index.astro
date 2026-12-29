@@ -22,8 +22,14 @@ const jsonld = [{
 }];
 ---
 <Base description={DESC} jsonld={jsonld}>
-  <div class="with-sidebar">
-    <div class="content"><h1 class="sr-only">보이지 않는 도시연구소 invisiblecity</h1><Apps /><AnalysisSection posts={posts} /><FeedSection posts={all} /><PostList posts={posts.slice(0, PER_PAGE)} pages={Math.ceil(posts.length / PER_PAGE)} /></div>
-    <Sidebar />
+  <div class="with-sidebar home">
+    <div class="content"><h1 class="sr-only">보이지 않는 도시연구소 invisiblecity</h1><Apps /><AnalysisSection posts={posts} /><FeedSection posts={all} />
+      <a class="tg-band" href="https://t.me/invisiblecity_kr"><strong>텔레그램으로 새 글 받기</strong><span>청약 결과, 분양 일정, 주간 개발·PF 브리핑</span></a>
+      <section class="zone latest" aria-labelledby="latest-title">
+        <h2 id="latest-title">최신 글</h2>
+        <PostList posts={posts.slice(0, PER_PAGE)} pages={Math.ceil(posts.length / PER_PAGE)} more={false} />
+      </section>
+    </div>
+    <Sidebar recent={false} />
   </div>
 </Base>

@@ -298,9 +298,47 @@ hr { border: 0; border-top: 2px solid var(--rule); margin: 0; }
 /* 애드센스 자동광고가 채워지지 않으면 자리도 비우지 않는다(구글 안내 방식). 첫 화면 위 280px 빈칸의 원인이었다. */
 ins.adsbygoogle[data-ad-status="unfilled"], .google-auto-placed:has(> ins.adsbygoogle[data-ad-status="unfilled"]) { display: none !important; }
 
-/* 첫 화면 청약·분양 묶음: 매일 쌓이는 글을 일반 글과 나눈다 */
-.feed { margin: 0 0 1.6em; }
-.feed h2 { font-size: 32px; font-weight: 600; line-height: 1.2; margin: 0 0 16px; padding-top: 1rem; }
-.feed-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25em; }
-.feed h3 { font-size: 22px; font-weight: 700; margin: 0 0 12px; }
-@media (max-width: 600px) { .feed-cols { grid-template-columns: 1fr; } }
+/* 첫 화면 구역: 검은 선 박스 + 색을 깐 제목 줄. 본문은 흰 바탕 그대로 둔다 */
+.zone { margin: 0 0 32px; border: 1px solid #000; }
+.zone > h2, .home .sidebar h2 { margin: 0; padding: 12px 20px; border-bottom: 1px solid #000; background: var(--yellow); font-size: 26px; font-weight: 700; line-height: 1.2; }
+.zone.analysis > h2 { background: var(--purple); }
+.zone.latest > h2 { background: #000; color: #fff; }
+.zone a { text-decoration: none; }
+.zone a:hover { color: #000; text-decoration: underline; }
+.feed-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.feed-cols > div { display: flex; flex-direction: column; padding: 18px 20px; }
+.feed-cols > div + div { border-left: 1px solid #000; }
+.feed h3 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+.feed .recent li { margin: 0; padding: 11px 0; border-bottom: 1px solid #ccc; }
+.feed .recent a { font-weight: 500; }
+.feed .recent time, .latest .date { color: #555; font-size: 15px; }
+.feed-cols p { margin: auto 0 0; padding-top: 14px; font-size: 16px; font-weight: 700; }
+.feed-cols p a, .latest .pagination a { text-decoration: underline; }
+.tg-band { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 0 0 32px; padding: 16px 20px; border: 1px solid #000; background: var(--pink); font-size: 17px; text-decoration: none; }
+.tg-band strong { font-size: 22px; }
+.tg-band:hover { background: var(--yellow); color: #000; }
+.latest .post-list { column-gap: 0; }
+.latest .post-list li { margin: 0; padding: 18px 20px; }
+.latest .post-list li:nth-child(n+3) { border-top: 1px solid #000; }
+.latest .post-list li:nth-child(even) { border-left: 1px solid #000; }
+.latest .post-list h2 { padding: 0; font-size: 24px; }
+.latest .post-list p { margin: 10px 0 0; }
+.latest .excerpt { font-size: 17px; line-height: 1.5; -webkit-line-clamp: 3; line-clamp: 3; }
+.latest .date a { color: inherit; }
+.latest .pagination { margin: 0; padding: 14px 20px; border-top: 1px solid #000; font-size: 18px; font-weight: 700; }
+.home .sidebar { margin-top: calc(0.6em + 1rem); border: 1px solid #000; }
+.home .tag-cloud { padding: 16px 20px 0; }
+.home .tag-cloud a { text-decoration: none; }
+.home .tag-cloud a:hover { color: #000; text-decoration: underline; }
+.home .sidebar .search-form { margin: 0; padding: 20px; }
+@media (max-width: 781px) {
+  .zone > h2, .home .sidebar h2 { padding: 10px 14px; font-size: 22px; }
+  .feed-cols > div, .latest .post-list li { padding: 14px; }
+  .latest .post-list h2 { font-size: 20px; }
+  .latest .post-list li:nth-child(even) { border-left: 0; }
+  .latest .post-list li:nth-child(n+2) { border-top: 1px solid #000; }
+}
+@media (max-width: 600px) {
+  .feed-cols { grid-template-columns: minmax(0, 1fr); }
+  .feed-cols > div + div { border-left: 0; border-top: 1px solid #000; }
+}

@@ -1,8 +1,8 @@
 ---
 import { type Post, hubLinker, fmtDate, url, excerptOf } from '../lib/site';
 const postUrl = await hubLinker();
-interface Props { posts: Post[]; page?: number; pages?: number; basePath?: string }
-const { posts, page = 1, pages = 1, basePath = '/' } = Astro.props;
+interface Props { posts: Post[]; page?: number; pages?: number; basePath?: string; more?: boolean }
+const { posts, page = 1, pages = 1, basePath = '/', more = true } = Astro.props;
 const pageHref = (n: number) => url(n === 1 ? basePath : `${basePath}page/${n}/`);
 ---
 <ul class="post-list">
@@ -10,7 +10,7 @@ const pageHref = (n: number) => url(n === 1 ? basePath : `${basePath}page/${n}/`
     <li>
       <h2><a href={postUrl(p)}>{p.data.title}</a></h2>
       <p class="excerpt">{excerptOf(p)}</p>
-      <p><a href={postUrl(p)}>Read more...</a></p>
+      {more && <p><a href={postUrl(p)}>Read more...</a></p>}
       <p class="date"><a href={postUrl(p)}><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time></a></p>
     </li>
   ))}
