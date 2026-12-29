@@ -1,5 +1,5 @@
 ---
-import { url } from '../lib/site';
+import { url, TELEGRAM } from '../lib/site';
 // 첫 화면의 운영 사이트. 블로그 밖 주소는 절대 주소로 둔다.
 // 크게 두는 셋은 한국 방문이 많은 순서다(GA4, 2026년 12월 28일간). 나머지는 아래 한 줄.
 const main = [
@@ -29,7 +29,7 @@ const more = [
     {more.map((a) => (
       <li><a href={a.href}><img src={url(`/home/${a.art}.svg`)} alt="" width="400" height="260" /><strong>{a.title}</strong></a></li>
     ))}
-    <li><a href="https://t.me/invisiblecity_kr">
+    <li><a href={TELEGRAM}>
       <span class="tg-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.9l6.3 2.3 2.4 7 3.3-4.3 4.6 3.4zM9.1 13.2l8.3-6.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg></span>
       <strong>텔레그램 새 글 알림</strong>
     </a></li>

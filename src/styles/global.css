@@ -164,6 +164,8 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 .toc a { text-decoration: none; }
 .toc a:hover { text-decoration: underline; color: #000; }
 
+.tg-note { margin: 2em 0; padding: 16px 20px; background: var(--soft); font-size: 17px; line-height: 1.5; }
+
 /* 건축가 글 → '건축, 걷다' 지도 */
 .archi-link { margin: 0 0 1.2em; font-size: 18px; font-weight: 600; }
 .archi-link span { font-weight: 400; }

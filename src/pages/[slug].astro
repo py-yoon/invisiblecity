@@ -1,8 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import TelegramNote from '../components/TelegramNote.astro';
 import shopData from '../data/shop.json';
-import { getPosts, postSlug, postUrl, categoryUrl, categorySlug, tagUrl, fmtDate, withBase, url, tocOf, HUBS, hubOf } from '../lib/site';
+import { getPosts, isFeed, postSlug, postUrl, categoryUrl, categorySlug, tagUrl, fmtDate, withBase, url, tocOf, HUBS, hubOf } from '../lib/site';
 import { architectOf } from '../lib/architect-links';
 
 export async function getStaticPaths() {
@@ -90,6 +91,7 @@ const updated = props.kind === 'post' && props.post.data.updated && fmtDate(prop
         </nav>
       )}
       <div class="entry-content" data-pagefind-body set:html={html} />
+      {props.post.data.categories.some((c) => ['청약 결과', '분양 일정', '주간 브리핑'].includes(c)) && <TelegramNote />}
       {archi && (
         <aside class="archi-card" aria-label={`${archi.name} 건물 지도`}>
           <p class="archi-title">지도에서 보는 {archi.name}</p>
@@ -136,6 +138,7 @@ const updated = props.kind === 'post' && props.post.data.updated && fmtDate(prop
           ? <section><h2><a href={postUrl(p)}>{p.data.title}</a></h2><div class="entry-content" set:html={demote(withBase(p.rendered?.html ?? ''))} /></section>
           : <div class="entry-content" set:html={withBase(p.rendered?.html ?? '')} />
       ))}
+      {props.latest.some((p) => isFeed(p)) && <TelegramNote />}
       {props.older.length > 0 && (
         <>
           <h2>지난 기록</h2>

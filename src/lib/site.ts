@@ -46,7 +46,7 @@ export function groupBy(posts: Post[], key: 'categories' | 'tags') {
   return [...map.entries()].sort((a, b) => b[1].length - a[1].length);
 }
 
-// 워드프레스 테마와 같은 날짜 형식: 본문 2026-10-04, 꼬리말 10/4/2026
+// 워드프레스 테마와 같은 날짜 형식: 본문 2026-10-04
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', '#39': "'", '#039': "'" };
 const decodeEntities = (s: string) => s.replace(/&(#?\w+);/g, (m, e) => ENTITIES[e] ?? m);
 /** 워드프레스 기본 요약처럼 본문 앞 55단어. 요약을 직접 쓴 글은 그것을 쓴다. */
@@ -60,8 +60,6 @@ export function excerptOf(p: Post) {
 }
 
 export const fmtDate = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(d);
-export const fmtShortDate = (d: Date) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', year: 'numeric' }).format(d);
 
 /** 소제목(h2·h3)이 3개 이상인 글의 목차 */
 export function tocOf(html: string) {
@@ -100,3 +98,16 @@ const ZONES: Record<string, string[]> = {
   grn: ['해외건축가', '국내건축가', '도시산책'],
 };
 export const zoneOf = (category = '') => Object.keys(ZONES).find((z) => ZONES[z].includes(category)) ?? 'etc';
+
+export const TELEGRAM = 'https://t.me/invisiblecity_kr';
+/** 운영 사이트: 메뉴·꼬리말·소개에 이 순서로 나온다. 첫 화면 카드(Apps.astro)와 순서를 맞춘다 */
+export const SITES: [href: string, label: string][] = [
+  ['https://retrack.invisiblecity.co.kr/', '서울 재개발·재건축'],
+  [url('/factory/'), '공장용지 지도'],
+  [url('/architect'), '건축, 걷다'],
+  [url('/nimby/'), '전국 기피시설 지도'],
+  [url('/spire/'), '세계 최고층 빌딩'],
+  [url('/underground/'), '땅 아래 대한민국'],
+  [url('/geology/'), '대한민국 돌 지도'],
+  [url('/am/'), '건축지도'],
+];

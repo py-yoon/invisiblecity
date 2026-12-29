@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import SearchForm from '../components/SearchForm.astro';
-import { SITE_TITLE, SITE_DESC, url, getPosts, groupBy, isFeed, hubLinker, categoryUrl, fmtShortDate } from '../lib/site';
+import { SITE_TITLE, SITE_DESC, SITES, TELEGRAM, url, getPosts, groupBy, isFeed, hubLinker, categoryUrl, fmtDate } from '../lib/site';
 const postUrl = await hubLinker();
 
 interface Article { published: Date; modified?: Date; section?: string; tags: string[] }
@@ -15,20 +15,10 @@ const isPreview = Astro.site?.origin !== REAL_SITE;
 const canonical = new URL(Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/', REAL_SITE)
   .href.replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase());
 // 대표 이미지가 없는 페이지(홈·소개·계산기·목록)는 사이트 공통 이미지로 공유 미리보기를 채운다.
-const ogImage = new URL(image ?? '/og.png', Astro.site).href;
+const ogImage = new URL(image ?? '/og.png?v=2', Astro.site).href;
 // 메뉴: 만든 사이트 묶음, 카테고리 세 묶음, 계산기. 글이 있는 카테고리만 보이고,
 // 새로 생긴 카테고리는 마지막 묶음 끝에 붙는다.
 type MenuItem = [href: string, label: string];
-const SITES: MenuItem[] = [
-  [url('/factory/'), '공장용지 지도'],
-  ['https://retrack.invisiblecity.co.kr/', '서울 재개발·재건축'],
-  [url('/architect'), '건축, 걷다'],
-  [url('/nimby/'), '전국 기피시설 지도'],
-  [url('/spire/'), 'SPIRE 세계 최고층 빌딩'],
-  [url('/underground/'), '땅 아래 대한민국'],
-  [url('/geology/'), '대한민국 돌 지도'],
-  [url('/am/'), '건축지도'],
-];
 const CATEGORY_GROUPS: [string, string[]][] = [
   ['개발사업', ['주간 브리핑', '도시를 바꾸는 개발사업', '도시개발사업', '산업단지', '지구단위계획', '도시정비사업']],
   ['청약·분양', ['청약 결과', '분양 일정']],
@@ -40,7 +30,7 @@ const catCount = new Map(groupBy(posts, 'categories').map(([n, ps]) => [n, ps.le
 const categories = [...catCount.keys()].sort((a, b) => a.localeCompare(b, 'ko'));
 const grouped = new Set(CATEGORY_GROUPS.flatMap(([, cs]) => cs));
 const menu: [string, MenuItem[]][] = [
-  ['Sites', SITES],
+  ['사이트', SITES],
   ...CATEGORY_GROUPS.map(([label, cs], i): [string, MenuItem[]] => [
     label,
     [...cs, ...(i === CATEGORY_GROUPS.length - 1 ? categories.filter((c) => !grouped.has(c)) : [])]
@@ -131,29 +121,30 @@ const menu: [string, MenuItem[]][] = [
     <footer class="site-footer">
       <div class="footer-widgets">
         <section>
-          <h2>About</h2>
+          <h2>소개</h2>
           <p class="footer-intro">보이지 않는 도시연구소는 도시를 바꾸는 개발사업, 건축, 부동산 제도와 통계를 기록합니다.<br /><a class="footer-about" href={url('/about/')}>소개 · 참고 사이트 →</a></p>
           <SearchForm />
-          <h3 class="footer-sub">Sites</h3>
+          <h3 class="footer-sub">운영 사이트</h3>
           <ul class="footer-sites">
             {SITES.map(([href, label]) => <li><a href={href}>{label}</a></li>)}
           </ul>
-          <h3 class="footer-sub">Follow</h3>
+          <h3 class="footer-sub">새 글 받기</h3>
           <p class="footer-follow">
+            <a href={TELEGRAM}>텔레그램</a>
             <a href="https://www.youtube.com/@_wanbo">YouTube</a>
             <a href={url('/rss.xml')}>RSS</a>
           </p>
         </section>
         <section>
-          <h2>Posts</h2>
+          <h2>최근 글</h2>
           <ul class="footer-posts">
             {posts.filter((p) => !isFeed(p)).slice(0, 10).map((p) => (
-              <li><a href={postUrl(p)}>{p.data.title}</a><time datetime={p.data.date.toISOString()}>{fmtShortDate(p.data.date)}</time></li>
+              <li><a href={postUrl(p)}>{p.data.title}</a><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time></li>
             ))}
           </ul>
         </section>
         <section>
-          <h2>Category</h2>
+          <h2>카테고리</h2>
           <ul class="footer-cats">
             {categories.map((c) => <li><a href={categoryUrl(c)}>{c}</a> ({catCount.get(c)})</li>)}
           </ul>
