@@ -1,30 +1,37 @@
 ---
 import { url } from '../lib/site';
-// 첫 화면의 '만든 사이트' 카드. 블로그 밖 주소는 절대 주소로 둔다.
-const apps = [
-  { href: url('/factory/'), art: 'factory', title: '공장용지 지도', desc: '전국 산업단지의 분양 상태와 분양가' },
+// 첫 화면의 운영 사이트. 블로그 밖 주소는 절대 주소로 둔다.
+// 크게 두는 셋은 한국 방문이 많은 순서다(GA4, 2026년 12월 28일간). 나머지는 아래 한 줄.
+const main = [
   { href: 'https://retrack.invisiblecity.co.kr/', art: 'retrack', title: '서울 재개발·재건축', desc: '구역별 진행 단계와 시세 흐름' },
+  { href: url('/factory/'), art: 'factory', title: '공장용지 지도', desc: '전국 산업단지의 분양 상태와 분양가' },
   { href: url('/architect'), art: 'architect', title: '건축, 걷다', desc: '근대·현대 건축과 걸어서 도는 코스' },
-  { href: url('/nimby/'), art: 'nimby', title: '전국 기피시설 지도', desc: '우리 동네 반경 안의 시설 찾기' },
-  { href: url('/spire/'), art: 'spire', title: '세계 최고층 빌딩', desc: '300m 이상 초고층을 같은 축척으로' },
-  { href: url('/underground/'), art: 'underground', title: '땅 아래 대한민국', desc: '지하철역부터 광산까지, 땅속 깊이' },
-  { href: url('/geology/'), art: 'geology', title: '대한민국 돌 지도', desc: '내가 선 땅은 어떤 돌일까' },
+];
+const more = [
+  { href: url('/nimby/'), art: 'nimby', title: '전국 기피시설 지도' },
+  { href: url('/spire/'), art: 'spire', title: '세계 최고층 빌딩' },
+  { href: url('/underground/'), art: 'underground', title: '땅 아래 대한민국' },
+  { href: url('/geology/'), art: 'geology', title: '대한민국 돌 지도' },
 ];
 ---
 <section class="apps" aria-labelledby="apps-title">
-  <h2 id="apps-title">직접 만든 지도와 도감</h2>
-  <ul>
-    {apps.map((a) => (
+  <h2 id="apps-title">연구소가 운영하는 사이트</h2>
+  <ul class="apps-main">
+    {main.map((a) => (
       <li><a href={a.href}>
         <img src={url(`/home/${a.art}.svg`)} alt="" width="400" height="260" />
         <strong>{a.title}</strong>
         <span>{a.desc}</span>
       </a></li>
     ))}
-    <li><a class="tg" href="https://t.me/invisiblecity_kr">
-      <span class="tg-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.9l6.3 2.3 2.4 7 3.3-4.3 4.6 3.4zM9.1 13.2l8.3-6.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" /></svg></span>
-      <strong>텔레그램으로 새 글 받기</strong>
-      <span>청약 결과, 분양 일정, 주간 브리핑</span>
+  </ul>
+  <ul class="apps-more">
+    {more.map((a) => (
+      <li><a href={a.href}><img src={url(`/home/${a.art}.svg`)} alt="" width="400" height="260" /><strong>{a.title}</strong></a></li>
+    ))}
+    <li><a href="https://t.me/invisiblecity_kr">
+      <span class="tg-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.9l6.3 2.3 2.4 7 3.3-4.3 4.6 3.4zM9.1 13.2l8.3-6.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" /></svg></span>
+      <strong>텔레그램 새 글 알림</strong>
     </a></li>
   </ul>
 </section>

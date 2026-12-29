@@ -185,15 +185,24 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 .home > section, .home .sidebar { margin: 0 0 64px; }
 .home h2 { word-break: keep-all; }
 .home > section > h2, .feed > h2 { margin: 0 0 20px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; }
-.apps ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 20px; }
-.apps a { display: block; font-size: 15px; line-height: 1.45; text-decoration: none; }
+.home > .apps { margin-bottom: 48px; }
+.apps ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.apps a { font-size: 15px; line-height: 1.45; text-decoration: none; }
 .apps a:hover { color: var(--ink); }
 .apps a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; }
-.apps img, .tg-art { display: block; width: 100%; height: auto; aspect-ratio: 400 / 260; margin-bottom: 12px; background: var(--soft); }
-.apps strong { display: block; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-.apps span { color: var(--mute); }
-.apps .tg-art { display: grid; place-items: center; background: var(--ink); color: #fff; }
-.tg-art svg { width: 26%; }
+.apps img, .tg-art { display: block; object-fit: cover; background: var(--soft); }
+.apps strong { font-weight: 700; letter-spacing: -0.02em; }
+.apps-main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.apps-main a { display: block; }
+.apps-main img { width: 100%; height: 170px; margin-bottom: 10px; }
+.apps-main img[src*='factory'] { object-fit: contain; } /* 한반도가 잘리지 않게 */
+.apps-main strong { display: block; font-size: 18px; }
+.apps-main span { color: var(--mute); }
+.apps ul.apps-more { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 20px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+.apps-more a { display: flex; align-items: center; gap: 10px; word-break: keep-all; }
+.apps-more img, .tg-art { flex: none; width: 52px; height: 38px; }
+.tg-art { display: grid; place-items: center; background: var(--ink); color: #fff; }
+.tg-art svg { width: 20px; }
 
 .latest .post-list { grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
 .latest .post-list li { padding: 22px 0; }
@@ -259,6 +268,7 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
   .with-sidebar { flex-direction: column; }
   .with-sidebar > .content, .sidebar { flex-basis: auto; width: 100%; }
   .site-title span { display: none; }
+  .apps ul.apps-more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .latest .post-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .latest .post-list li:nth-child(4) { border-top: 1px solid var(--line); }
 }
@@ -292,9 +302,12 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
   .post-list { grid-template-columns: minmax(0, 1fr); }
   .home > section, .feeds { margin-bottom: 44px; }
   .home > section > h2, .feed > h2 { font-size: 23px; margin-bottom: 16px; }
-  .apps ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; }
-  .apps strong { font-size: 16px; }
-  .apps a { font-size: 14px; }
+  .apps-main { gap: 10px; }
+  .apps-main img { height: 84px; margin-bottom: 8px; }
+  .apps-main strong { font-size: 15px; line-height: 1.35; word-break: keep-all; }
+  .apps-main span { display: none; }
+  .apps ul.apps-more { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin-top: 16px; }
+  .apps-more a { font-size: 14px; }
   .latest .post-list { grid-template-columns: minmax(0, 1fr); }
   .latest .post-list li:nth-child(3) { border-top: 1px solid var(--line); }
   .latest .post-list li:first-child { display: block; padding: 20px 0 24px; }
