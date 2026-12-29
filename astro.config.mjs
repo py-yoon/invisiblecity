@@ -40,5 +40,6 @@ export default defineConfig({
       },
     }),
   ],
-  build: { format: 'directory' },
+  // 스타일을 페이지 안에 넣는다: 배포가 퍼지는 1분 동안 새 페이지가 아직 없는 CSS 파일을 찾아 깨지는 일을 막는다
+  build: { format: 'directory', inlineStylesheets: 'always' },
 });
