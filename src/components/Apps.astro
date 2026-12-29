@@ -2,52 +2,29 @@
 import { url } from '../lib/site';
 // 첫 화면의 '만든 사이트' 카드. 블로그 밖 주소는 절대 주소로 둔다.
 const apps = [
-  { href: url('/factory/'), name: 'FACTORY MAP', title: '공장용지 지도', desc: '전국 산업단지의 분양 상태·미분양 면적·분양가. 매주 갱신.', go: '지도 보기', tone: 'pink' },
-  { href: 'https://retrack.invisiblecity.co.kr/', name: 'RETRACK', title: '서울 재개발·재건축', desc: '서울 재개발·재건축 구역의 진행단계, 민간개발과 시세 흐름.', go: '구역 보기', tone: 'purple' },
-  { href: url('/architect'), name: 'ARCHITECT', title: '건축, 걷다', desc: '한국·일본 근대·현대 건축과 걸어서 도는 답사 코스.', go: '답사 코스 보기', tone: 'yellow' },
-  { href: url('/nimby/'), name: 'NIMBY MAP', title: '전국 기피시설 지도', desc: '소각장·하수처리장·화장장 등을 우리 동네 반경으로 검색.', go: '내 주변 검색', tone: 'white' },
-  { href: url('/spire/'), name: 'SPIRE', title: '세계 최고층 빌딩 도감', desc: '300m 이상 초고층을 같은 축척으로 세워 비교.', go: '높이 비교하기', tone: 'pink' },
-  // 땅속 두 앱은 한 카드를 위아래로 나눠 쓴다(한 줄 6칸 유지).
-  { split: [
-    { href: url('/underground/'), name: 'UNDERGROUND', title: '땅 아래 대한민국', go: '내려가 보기', tone: 'purple' },
-    { href: url('/geology/'), name: 'GEOLOGY', title: '대한민국 돌 지도', go: '돌 찾아보기', tone: 'yellow' },
-  ] },
+  { href: url('/factory/'), art: 'factory', title: '공장용지 지도', desc: '전국 산업단지의 분양 상태와 분양가' },
+  { href: 'https://retrack.invisiblecity.co.kr/', art: 'retrack', title: '서울 재개발·재건축', desc: '구역별 진행 단계와 시세 흐름' },
+  { href: url('/architect'), art: 'architect', title: '건축, 걷다', desc: '근대·현대 건축과 걸어서 도는 코스' },
+  { href: url('/nimby/'), art: 'nimby', title: '전국 기피시설 지도', desc: '우리 동네 반경 안의 시설 찾기' },
+  { href: url('/spire/'), art: 'spire', title: '세계 최고층 빌딩', desc: '300m 이상 초고층을 같은 축척으로' },
+  { href: url('/underground/'), art: 'underground', title: '땅 아래 대한민국', desc: '지하철역부터 광산까지, 땅속 깊이' },
+  { href: url('/geology/'), art: 'geology', title: '대한민국 돌 지도', desc: '내가 선 땅은 어떤 돌일까' },
 ];
 ---
 <section class="apps" aria-labelledby="apps-title">
-  <h2 id="apps-title">Sites</h2>
+  <h2 id="apps-title">직접 만든 지도와 도감</h2>
   <ul>
-    {apps.map((a) => a.split ? (
-      <li class="app split">
-        <div class="app-split">
-          {a.split.map((h) => (
-            <a href={h.href} class={h.tone}>
-              <span class="app-top">
-                <span class="app-name">{h.name}</span>
-                <span class="app-title">{h.title}</span>
-              </span>
-              <span class="app-foot">
-                <span class="app-stat">{h.go}</span>
-                <span class="app-go" aria-hidden="true">→</span>
-              </span>
-            </a>
-          ))}
-        </div>
-      </li>
-    ) : (
-      <li class={`app ${a.tone}`}>
-        <a href={a.href}>
-          <span class="app-top">
-            <span class="app-name">{a.name}</span>
-            <span class="app-title">{a.title}</span>
-          </span>
-          <span class="app-desc">{a.desc}</span>
-          <span class="app-foot">
-            <span class="app-stat">{a.go}</span>
-            <span class="app-go" aria-hidden="true">→</span>
-          </span>
-        </a>
-      </li>
+    {apps.map((a) => (
+      <li><a href={a.href}>
+        <img src={url(`/home/${a.art}.svg`)} alt="" width="400" height="260" />
+        <strong>{a.title}</strong>
+        <span>{a.desc}</span>
+      </a></li>
     ))}
+    <li><a class="tg" href="https://t.me/invisiblecity_kr">
+      <span class="tg-art"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.5 2.8 10.9l6.3 2.3 2.4 7 3.3-4.3 4.6 3.4zM9.1 13.2l8.3-6.1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" /></svg></span>
+      <strong>텔레그램으로 새 글 받기</strong>
+      <span>청약 결과, 분양 일정, 주간 브리핑</span>
+    </a></li>
   </ul>
 </section>

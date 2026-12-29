@@ -5,9 +5,13 @@ import Sidebar from '../components/Sidebar.astro';
 import Apps from '../components/Apps.astro';
 import AnalysisSection from '../components/AnalysisSection.astro';
 import FeedSection from '../components/FeedSection.astro';
-import { getPosts, isFeed, PER_PAGE } from '../lib/site';
+import { getPosts, isFeed, postSlug, PER_PAGE } from '../lib/site';
 const all = await getPosts();
 const posts = all.filter((p) => !isFeed(p));
+// 맨 앞 큰 자리에는 공지(텔레그램 안내)가 아니라 분석 글을 둔다
+const first = posts.slice(0, PER_PAGE);
+const lead = first.find((p) => postSlug(p) !== '텔레그램-채널-안내');
+const latest = [...first.filter((p) => p === lead), ...first.filter((p) => p !== lead)];
 const SITE = 'https://invisiblecity.co.kr';
 const DESC = '보이지 않는 도시연구소는 도시를 바꾸는 개발사업, 건축, 부동산 제도와 통계를 기록한다. 공장용지 지도, 서울 재개발·재건축 RETRACK, 건축 지도, 전국 기피시설 지도, 세계 최고층 빌딩 도감 SPIRE, 지하 공간 지도 땅 아래 대한민국, 지질 지도 대한민국 돌 지도를 만든다.';
 const jsonld = [{
@@ -22,13 +26,16 @@ const jsonld = [{
 }];
 ---
 <Base description={DESC} jsonld={jsonld}>
-  <div class="with-sidebar home">
-    <div class="content"><h1 class="sr-only">보이지 않는 도시연구소 invisiblecity</h1><Apps /><AnalysisSection posts={posts} /><FeedSection posts={all} />
-      <a class="tg-band" href="https://t.me/invisiblecity_kr"><strong>텔레그램으로 새 글 받기</strong><span>청약 결과, 분양 일정, 주간 개발·PF 브리핑</span></a>
-      <section class="zone latest" aria-labelledby="latest-title">
-        <h2 id="latest-title">최신 글</h2>
-        <PostList posts={posts.slice(0, PER_PAGE)} pages={Math.ceil(posts.length / PER_PAGE)} more={false} />
-      </section>
+  <div class="home">
+    <h1 class="sr-only">보이지 않는 도시연구소 invisiblecity</h1>
+    <Apps />
+    <section class="latest" aria-labelledby="latest-title">
+      <h2 id="latest-title">최신 글</h2>
+      <PostList posts={latest} pages={Math.ceil(posts.length / PER_PAGE)} />
+    </section>
+    <div class="feeds">
+      <AnalysisSection posts={posts} />
+      <FeedSection posts={all} />
     </div>
     <Sidebar recent={false} />
   </div>

@@ -91,3 +91,12 @@ export async function hubLinker() {
   for (const h of HUBS) for (const p of posts.filter((x) => hubOf(x) === h).slice(0, h.take)) live.set(p.id, url(`/${h.slug}/`));
   return (p: Post) => live.get(p.id) ?? postUrl(p);
 }
+
+/** 글 분류에 붙이는 색. 용도지역 도면의 색을 따른다: 주거 노랑, 상업 분홍, 공업 보라, 녹지 초록. 나머지는 회색 */
+const ZONES: Record<string, string[]> = {
+  res: ['청약 결과', '분양 일정', '주택사업', '도시정비사업'],
+  com: ['주간 브리핑', '부동산', '부담금/세금', '도시를 바꾸는 개발사업', '도시개발사업', '지구단위계획'],
+  ind: ['산업단지', '지식산업센터'],
+  grn: ['해외건축가', '국내건축가', '도시산책'],
+};
+export const zoneOf = (category = '') => Object.keys(ZONES).find((z) => ZONES[z].includes(category)) ?? 'etc';

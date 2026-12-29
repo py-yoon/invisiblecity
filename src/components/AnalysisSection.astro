@@ -8,7 +8,7 @@ const cols = [
   { name: '개발·세금', categories: ['주택사업', '도시개발사업', '부담금/세금'] },
 ].map((c) => ({ ...c, items: written.filter((p) => p.data.categories.some((k) => c.categories.includes(k))).slice(0, 4) }));
 ---
-<section class="zone feed analysis" aria-labelledby="analysis-title">
+<section class="feed com" aria-labelledby="analysis-title">
   <h2 id="analysis-title">개발·금융 분석</h2>
   <div class="feed-cols">
     {cols.map((c) => (

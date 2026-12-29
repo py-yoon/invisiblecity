@@ -79,7 +79,7 @@ const menu: [string, MenuItem[]][] = [
     <link rel="icon" href={url('/favicon.png')} />
     <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={url('/rss.xml')} />
     <link rel="sitemap" href={url('/sitemap-index.xml')} />
-    <link rel="preload" href={url('/fonts/Poppins-Regular.woff2')} as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:site_name" content="보이지않는도시연구소" />
     <meta property="og:type" content={type} />
@@ -100,16 +100,11 @@ const menu: [string, MenuItem[]][] = [
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
     {jsonld.length > 0 && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld.length === 1 ? jsonld[0] : { '@context': 'https://schema.org', '@graph': jsonld }).replace(/</g, '\\u003c')} />}
-    <style is:inline set:html={['Regular:400', 'Medium:500', 'SemiBold:600', 'Bold:700', 'Black:900'].map((f) => {
-      const [name, weight] = f.split(':');
-      return `@font-face{font-family:Poppins;font-weight:${weight};font-style:normal;font-display:swap;src:url('${url(`/fonts/Poppins-${name}.woff2`)}') format('woff2')}`;
-    }).join('')} />
     <slot name="head" />
   </head>
   <body>
-    <div class="top-bar"><p>보이지않는도시연구소</p></div>
     <header class="site-header">
-      <div class="site-title"><a href={url('/')}>invisiblecity</a></div>
+      <div class="site-title"><a href={url('/')}><strong>invisiblecity</strong><span>보이지 않는 도시연구소</span></a></div>
       <div class="nav-wrap">
         <input type="checkbox" id="nav-toggle" class="nav-toggle" />
         <label for="nav-toggle" class="nav-button" aria-label="메뉴 열기"><span></span><span></span><span></span></label>
