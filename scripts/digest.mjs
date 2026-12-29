@@ -523,7 +523,7 @@ async function applyResult(ref) {
     title: `아파트 청약 결과 ${md(ref)} — ${lead}${items.length > 1 ? ` 외 ${items.length - 1}곳` : ''}`,
     categories: [RESULT_CAT],
     tags: ['청약', '청약 경쟁률', '분양', '아파트', '청약홈', ...(scores.length ? ['당첨가점'] : []), ...new Set(items.map((x) => x.a.SUBSCRPT_AREA_CODE_NM))],
-    description: `${ymd(ref)} 기준 아파트 청약 결과. ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' 등' : ''}의 주택형별 1순위 경쟁률과 미달 여부${scores.length ? `, ${scores.length}곳의 당첨 가점` : ''}을 정리했다.`,
+    description: `${ymd(ref)} 기준 아파트 청약 결과. ${names.slice(0, 4).join(', ')}${names.length > 4 ? ' 등' : ''}의 주택형별 1순위 경쟁률과 미달 여부${scores.length ? `, ${scores.length}곳의 당첨 가점을` : '를'} 정리했다.`,
     body: parts.join('\n\n'),
   });
 }

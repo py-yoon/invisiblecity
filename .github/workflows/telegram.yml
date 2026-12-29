@@ -1,0 +1,48 @@
+# 사람이나 다른 PC가 푸시한 글(주간 개발·PF 브리핑 등)이 공개되면 텔레그램 채널에 올린다.
+# 청약 정기 글은 Actions 가 GITHUB_TOKEN 으로 푸시해 이 워크플로를 깨우지 않는다 → applyhome.yml 끝에서 따로 보낸다.
+# 놓친 글이나 시험은 Actions > 텔레그램 새 글 알림 > Run workflow 에 글 파일 이름을 넣는다.
+# 필요한 설정: 시크릿 TELEGRAM_BOT_TOKEN, 변수 TELEGRAM_CHAT_ID(@채널이름). 없으면 보내지 않고 성공으로 끝난다.
+name: 텔레그램 새 글 알림
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/content/posts/**"]
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "글 파일 이름 (예: 주간-개발-브리핑-2026-12-28)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 새로 공개된 글
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: node scripts/telegram.mjs diff "$BEFORE" "$AFTER"
+
+      - name: 지정한 글
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          POST: ${{ inputs.post }}
+        run: node scripts/telegram.mjs post "$POST"

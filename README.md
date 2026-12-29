@@ -33,3 +33,13 @@ invisiblecity.co.kr·www가 이 Worker에 연결되어 있다. `_redirects`가 �
   `git clone https://github.com/py-yoon/invisiblecity ~/.invisiblecity-sync`, `git clone --depth 1 https://github.com/py-yoon/retrack ~/.retrack-sync`, `git clone --depth 1 https://github.com/py-yoon/archi2 ~/.archi2-sync` (factory-map은 `~/.factory-map-sync` 공용) 후
   `cp scripts/invisiblecity-posts.plist ~/Library/LaunchAgents/kr.co.invisiblecity.posts.plist && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/kr.co.invisiblecity.posts.plist`. 로그 ~/Library/Logs/invisiblecity-posts.log
 - 시험: `DRY=1 FORCE_SLOT=mon|wed|fri scripts/weekly-post.sh` (커밋·푸시 안 함)
+
+## 텔레그램 채널 알림
+
+새 글이 공개되면 봇이 채널에 "제목 + 한 줄 요약 + 링크"를 올린다(`scripts/telegram.mjs`). 대상은 청약 결과, 분양 일정, 주간 브리핑 카테고리다.
+
+- 청약 글은 `applyhome.yml` 끝에서, 사람이 푸시한 글은 `telegram.yml`에서 보낸다. 글 주소가 200이 된 뒤 보내고, 밤 10시~아침 8시에는 무음이다.
+- 초안(`draft: true`)은 안 나가고 초안이 풀릴 때 나간다. 공개된 글을 고쳐 푸시해도 다시 나가지 않는다.
+- 설정: `gh secret set TELEGRAM_BOT_TOKEN`(토큰은 파일·커밋에 적지 않는다), `gh variable set TELEGRAM_CHAT_ID --body "@채널이름"`. 둘 중 하나라도 없으면 보내지 않는다.
+- 놓친 글: `gh workflow run telegram.yml -f post=주간-개발-브리핑-2026-12-28`
+- 문구 미리 보기: `DRY=1 node scripts/telegram.mjs post <글 파일 이름>`, 검사: `node scripts/telegram.test.mjs`

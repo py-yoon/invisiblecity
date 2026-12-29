@@ -27,7 +27,7 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -54,11 +54,20 @@ jobs:
           fi
 
       - name: 커밋·푸시
+        id: push
         run: |
           git add src/content/posts
           if git diff --cached --quiet; then echo "새 글 없음"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "auto: 청약 정기 글 $(TZ=Asia/Seoul date +%F)"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 10; done
+          for i in 1 2 3; do git pull --rebase -q && git push -q && echo "done=1" >> "$GITHUB_OUTPUT" && exit 0; sleep 10; done
           exit 1
+
+      # 방금 푸시한 커밋 하나만 본다. 그 사이 남이 푸시한 글은 telegram.yml 이 보낸다.
+      - name: 텔레그램 채널에 올리기
+        if: steps.push.outputs.done == '1'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ vars.TELEGRAM_CHAT_ID }}
+        run: node scripts/telegram.mjs diff HEAD~1 HEAD
