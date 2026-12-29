@@ -577,10 +577,17 @@ else if (kind === 'applyhome-week') await applySchedule(arg ?? today());
 else if (kind === 'factory' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) factory(arg);
 else if (kind === 'retrack' && /^\d{4}-\d{2}$/.test(arg ?? '')) retrack(arg);
 else if (kind === 'retrack-week' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) retrackWeek(arg);
+else if (kind === 'brief' && arg === 'week') {
+  // 예약작업용: 이번 주 월요일 글. 이미 있으면(게시했을 수 있다) 덮어쓰지 않는다.
+  const t = today();
+  const mon = new Date(Date.parse(t) - ((new Date(t).getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+  if (fs.existsSync(path.join(POSTS, `주간-개발-브리핑-${mon}.md`))) console.log(`이미 있다: ${mon}`);
+  else brief(mon);
+}
 else if (kind === 'brief' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) brief(arg, noteFile);
 else if (kind === 'apt' && arg) apt(arg);
 else if (kind === 'gu' && arg) guReport(arg);
 else {
-  console.error('사용법: node scripts/digest.mjs applyhome [YYYY-MM-DD] | applyhome-week [YYYY-MM-DD] | factory YYYY-MM-DD | retrack YYYY-MM | retrack-week YYYY-MM-DD | brief YYYY-MM-DD [메모.md] | apt 동남권 | gu 영등포구|next');
+  console.error('사용법: node scripts/digest.mjs applyhome [YYYY-MM-DD] | applyhome-week [YYYY-MM-DD] | factory YYYY-MM-DD | retrack YYYY-MM | retrack-week YYYY-MM-DD | brief week|YYYY-MM-DD [메모.md] | apt 동남권 | gu 영등포구|next');
   process.exit(1);
 }
