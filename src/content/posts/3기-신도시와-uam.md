@@ -9,7 +9,7 @@ description: "3기 신도시 UAM 계획 UAM 상용화가 몇 년 앞으로 다�
 cover: "/uploads/2023/09/image-23-1024x576.png"
 wpId: 430
 ---
-![](/uploads/2023/09/image-23-1024x576.png "오버에어")
+![오버에어](/uploads/2023/09/image-23-1024x576.png "오버에어")
 
 ## 3기 신도시 UAM 계획
 

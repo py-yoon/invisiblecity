@@ -22,4 +22,4 @@ LH 공동주택용지 공급공고 신청자격은 다음과 같다.
 
 (LH 공급공고문 예시)
 
-![](/uploads/tistory/btsMIMIzlwF.jpg)
+![LH 공동주택용지 공급공고 신청자격](/uploads/tistory/btsMIMIzlwF.jpg)

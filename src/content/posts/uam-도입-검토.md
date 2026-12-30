@@ -9,7 +9,7 @@ description: "UAM 사업구도, 현황을 살펴본다. 세계 UAM 시장 규모
 cover: "/uploads/2023/09/image-24.png"
 wpId: 25
 ---
-![](/uploads/2023/09/image-24.png "조비 에비에이션")
+![조비 에비에이션](/uploads/2023/09/image-24.png "조비 에비에이션")
 
 UAM 사업구도, 현황을 살펴본다.
 
