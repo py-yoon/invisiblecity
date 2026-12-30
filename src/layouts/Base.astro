@@ -96,8 +96,8 @@ const menu: [string, MenuItem[]][] = [
     <header class="site-header">
       <div class="site-title"><a href={url('/')}><strong>invisiblecity</strong><span>보이지 않는 도시연구소</span></a></div>
       <div class="nav-wrap">
-        <input type="checkbox" id="nav-toggle" class="nav-toggle" />
-        <label for="nav-toggle" class="nav-button" aria-label="메뉴 열기"><span></span><span></span><span></span></label>
+        <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="메뉴 열기" />
+        <label for="nav-toggle" class="nav-button" aria-hidden="true"><span></span><span></span><span></span></label>
         <nav aria-label="메뉴">
           {menu.map(([label, items]) => (
             <div class="menu-group">
