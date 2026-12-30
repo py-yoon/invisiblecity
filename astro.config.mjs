@@ -9,11 +9,13 @@ const BASE = process.env.BASE ?? '/';
 
 // 사이트맵에 넣을 글별 수정일·대표 이미지 (Rank Math 사이트맵처럼)
 const postInfo = new Map();
+const noindexPaths = new Set();
 for (const f of fs.readdirSync('src/content/posts')) {
   const fm = fs.readFileSync(`src/content/posts/${f}`, 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
   const get = (k) => fm.match(new RegExp(`^${k}: *"?([^"\n]*)"?$`, 'm'))?.[1];
   if (get('draft') === 'true') continue;
   const slug = get('slug') || f.replace(/\.md$/, '');
+  if (get('noindex') === 'true') noindexPaths.add(encodeURI(`/${slug}/`));
   postInfo.set(encodeURI(`/${slug}/`), { lastmod: get('updated') || get('date'), cover: get('cover') });
 }
 const base = BASE.replace(/\/$/, '');
@@ -28,7 +30,7 @@ export default defineConfig({
       customPages: ['underground/', 'geology/'].map((p) => new URL(p, SITE + BASE).href),
       // 워드프레스(Rank Math) 사이트맵처럼 글·페이지·카테고리만. 태그·목록 쪽수는 색인은 허용하되 사이트맵에는 넣지 않는다.
       // 날짜별 자동 글(청약 결과·분양 일정·산업용지 공고)은 noindex라 빼고, 고정 페이지(/청약-결과/ 등)만 넣는다. site.ts HUBS와 같은 규칙.
-      filter: (page) => !/\/(search|admin|tags|categories)\/$|\/tag\/|\/page\/\d+\/$/.test(page)
+      filter: (page) => !noindexPaths.has(new URL(page).pathname.slice(base.length)) && !/\/(search|admin|tags|categories)\/$|\/tag\/|\/page\/\d+\/$/.test(page)
         && !/\/(청약-결과|분양-일정|산업용지-공급-공고)-\d{4}-/.test(decodeURI(page))
         // 자동 글만 모인 카테고리 목록도 noindex라 뺀다.
         && !/\/category\/(청약-결과|분양-일정)\/$/.test(decodeURI(page)),

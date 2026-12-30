@@ -16,6 +16,7 @@ const posts = defineCollection({
     description: z.string().default(''),
     cover: z.string().optional(),
     draft: z.boolean().default(false),
+    noindex: z.boolean().default(false),   // 시효가 지난 글: 남겨 두되 검색에서 뺀다
     wpId: z.number().optional(),
   }),
 });

@@ -72,7 +72,7 @@ const updated = props.kind === 'post' && props.post.data.updated && fmtDate(prop
   ? fmtDate(props.post.data.updated) : null;
 ---
 {props.kind === 'post' ? (
-  <Base title={props.post.data.title} description={props.post.data.description} image={props.post.data.cover && url(props.post.data.cover)} type="article" article={article} jsonld={jsonld} noindex={!!hub}>
+  <Base title={props.post.data.title} description={props.post.data.description} image={props.post.data.cover && url(props.post.data.cover)} type="article" article={article} jsonld={jsonld} noindex={!!hub || props.post.data.noindex}>
     <article class="single">
       <h1 class="entry-title">{props.post.data.title}</h1>
       <p class="entry-dateline">
