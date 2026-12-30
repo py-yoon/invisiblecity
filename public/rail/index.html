@@ -95,7 +95,7 @@ if (location.hostname === 'invisiblecity.co.kr') {
 <script src="data.js"></script>
 <script>
 const N = naver.maps, ll = p => new N.LatLng(p[0], p[1]);
-const map = new N.Map('map', { center: new N.LatLng(37.45, 127.0), zoom: 10, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
+const map = new N.Map('map', { center: new N.LatLng(37.52, 126.98), zoom: 10, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
 const far = () => document.getElementById('map').classList.toggle('far', map.getZoom() < 10);
 N.Event.addListener(map, 'zoom_changed', far); far();
 // 네이버 지도는 칸 크기가 바뀌어도 스스로 맞추지 않는다
@@ -172,7 +172,7 @@ document.getElementById('list').addEventListener('click', e => {
 });
 document.getElementById('total').textContent = `모두 ${LINES.length}개 노선, ${LINES.reduce((a, l) => a + l.km, 0).toFixed(1)}km.`;
 document.getElementById('asof').textContent = AS_OF;
-draw(true);
+draw(false); // 첫 화면은 서울 중심. 전체에 맞추면 원주·청주까지 잡혀 서울 안 노선이 뭉친다
 </script>
 </body>
 </html>
