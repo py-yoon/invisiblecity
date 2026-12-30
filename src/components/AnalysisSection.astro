@@ -1,15 +1,22 @@
 ---
-import { type Post, categoryUrl, postUrl, postSlug, fmtDate } from '../lib/site';
-const { posts } = Astro.props as { posts: Post[] };
+import { type Post, categoryUrl, postUrl, postSlug, fmtDate, zoneOf } from '../lib/site';
+interface Col { name: string; categories: string[] }
+interface Props { posts: Post[]; id?: string; title?: string; cols?: Col[] }
+const {
+  posts,
+  id = 'analysis',
+  title = '개발·금융 분석',
+  cols: defs = [
+    { name: '부동산·금융', categories: ['부동산'] },
+    { name: '개발·세금', categories: ['주택사업', '도시개발사업', '부담금/세금'] },
+  ],
+} = Astro.props;
 // 대장아파트 순위는 자동 글이라, 텔레그램 안내는 분석 글이 아니라 뺀다
 const written = posts.filter((p) => !/대장아파트|^텔레그램-채널-안내$/.test(postSlug(p)));
-const cols = [
-  { name: '부동산·금융', categories: ['부동산'] },
-  { name: '개발·세금', categories: ['주택사업', '도시개발사업', '부담금/세금'] },
-].map((c) => ({ ...c, items: written.filter((p) => p.data.categories.some((k) => c.categories.includes(k))).slice(0, 4) }));
+const cols = defs.map((c) => ({ ...c, items: written.filter((p) => p.data.categories.some((k) => c.categories.includes(k))).slice(0, 4) }));
 ---
-<section class="feed com" aria-labelledby="analysis-title">
-  <h2 id="analysis-title">개발·금융 분석</h2>
+<section class={`feed ${zoneOf(defs[0].categories[0])}`} aria-labelledby={`${id}-title`}>
+  <h2 id={`${id}-title`}>{title}</h2>
   <div class="feed-cols">
     {cols.map((c) => (
       <div>
@@ -21,4 +28,5 @@ const cols = [
       </div>
     ))}
   </div>
+  <slot />
 </section>

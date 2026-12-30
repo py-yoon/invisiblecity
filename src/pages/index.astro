@@ -5,7 +5,7 @@ import Sidebar from '../components/Sidebar.astro';
 import Apps from '../components/Apps.astro';
 import AnalysisSection from '../components/AnalysisSection.astro';
 import FeedSection from '../components/FeedSection.astro';
-import { getPosts, isFeed, postSlug, PER_PAGE } from '../lib/site';
+import { getPosts, isFeed, postSlug, url, PER_PAGE } from '../lib/site';
 const all = await getPosts();
 const posts = all.filter((p) => !isFeed(p));
 // 맨 앞 큰 자리에는 공지(텔레그램 안내)가 아니라 분석 글을 둔다
@@ -36,6 +36,10 @@ const jsonld = [{
     <div class="feeds">
       <AnalysisSection posts={posts} />
       <FeedSection posts={all} />
+      {/* 건축가 글은 개발·금융 글과 독자가 달라 따로 묶는다 */}
+      <AnalysisSection posts={posts} id="architect" title="건축가와 건축" cols={[{ name: '해외 건축가', categories: ['해외건축가'] }, { name: '국내 건축가', categories: ['국내건축가'] }]}>
+        <p><a href={url('/architect')}>건축 지도 「건축, 걷다」에서 건물 위치 보기</a></p>
+      </AnalysisSection>
     </div>
     <Sidebar recent={false} />
   </div>
