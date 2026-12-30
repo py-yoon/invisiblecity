@@ -572,6 +572,7 @@ async function applySchedule(ref) {
 
 const [kind, arg, noteFile] = process.argv.slice(2);
 const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+if (/^applyhome/.test(kind ?? '') && arg && !/^\d{4}-\d{2}-\d{2}$/.test(arg)) { console.error(`날짜 형식이 아니다: ${arg}`); process.exit(1); }
 if (kind === 'applyhome') await applyResult(arg ?? today());
 else if (kind === 'applyhome-week') await applySchedule(arg ?? today());
 else if (kind === 'factory' && /^\d{4}-\d{2}-\d{2}$/.test(arg ?? '')) factory(arg);

@@ -38,15 +38,17 @@ jobs:
       - name: 청약 결과 글
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: node scripts/digest.mjs applyhome ${{ inputs.date }}
+          DATE: ${{ inputs.date }}
+        run: node scripts/digest.mjs applyhome $DATE
 
       - name: 분양 일정 글 (월요일)
         if: ${{ inputs.week || github.event_name == 'schedule' }}
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          DATE: ${{ inputs.date }}
         run: |
           if [ "${{ inputs.week }}" = "true" ]; then
-            node scripts/digest.mjs applyhome-week ${{ inputs.date }}
+            node scripts/digest.mjs applyhome-week $DATE
           else
             # 예약 실행은 몇 시간~하루 늦게 돌아 월요일을 놓친다 → 이번 주 월요일 글이 없으면 그 날짜로 만든다
             mon=$(TZ=Asia/Seoul date -d "-$(( $(TZ=Asia/Seoul date +%u) - 1 )) days" +%F)
