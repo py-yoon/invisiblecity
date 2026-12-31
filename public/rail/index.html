@@ -86,7 +86,7 @@ if (location.hostname === 'invisiblecity.co.kr') {
       <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-linecap="round"/></svg>새 노선(경유지를 이은 개략선)</li>
       <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-dasharray="5 4"/></svg>기점·종점만 알려진 노선</li>
       <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="6" stroke-linecap="round"/><line x1="3" y1="4" x2="27" y2="4" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></svg>지금 있는 선로를 고치는 사업(실제 선로)</li>
-      <li><label><input type="checkbox" id="base" checked> <svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-opacity=".65" stroke-width="3"/></svg>지금 다니는 전철 노선(연한 선)</label></li>
+      <li><label><input type="checkbox" id="base" checked> <svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-opacity=".45" stroke-width="3"/></svg>지금 다니는 전철 노선(연한 선)</label></li>
     </ul>
   </header>
   <div id="chips" role="group" aria-label="추진 단계 고르기"></div>
@@ -161,7 +161,10 @@ for (const l of LINES) {
 }
 
 // 지금 다니는 수도권 전철 노선을 바탕에 연하게 깐다(누를 수 없다)
-const baseLines = BASE.flatMap(b => b.p.map(p => new N.Polyline({ map, path: p.map(ll), strokeColor: b.c, strokeWeight: 3, strokeOpacity: 0.65, clickable: false, zIndex: 1 })));
+const baseLines = BASE.flatMap(b => b.p.map(p => new N.Polyline({ map, path: p.map(ll), strokeColor: b.c, strokeWeight: 2, strokeOpacity: 0.4, clickable: false, zIndex: 1 })));
+// 멀리서 보면 서울 안에서 뭉치므로 가늘게, 가까이서는 조금 굵게
+const baseStyle = () => { const far = map.getZoom() <= 10; baseLines.forEach(x => x.setOptions({ strokeWeight: far ? 2 : 3, strokeOpacity: far ? 0.4 : 0.45 })); };
+N.Event.addListener(map, 'zoom_changed', baseStyle); baseStyle();
 $('base').addEventListener('change', e => baseLines.forEach(x => x.setMap(e.target.checked ? map : null)));
 
 // ── 그리기 ────────────────────────────────────────────────
