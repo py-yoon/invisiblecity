@@ -184,7 +184,7 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 .post-nav { display: flex; justify-content: space-between; padding: 1.5em 0; }
 
 /* 첫 화면 */
-.home > section, .home .sidebar { margin: 0 0 64px; }
+.home > section { margin: 0 0 64px; }
 .home h2 { word-break: keep-all; }
 .home > section > h2, .feed > h2 { margin: 0 0 20px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; }
 .home > .apps { margin-bottom: 48px; }
@@ -225,9 +225,6 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
 .feed .recent time { flex: none; }
 .feed-cols p { margin: 14px 0 0; font-size: 15px; font-weight: 600; }
 
-.home .sidebar { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 40px; align-items: start; margin: 0; }
-.home .sidebar h2 { grid-column: 1 / -1; margin: 0 0 12px; padding: 0; }
-.home .sidebar .search-form { margin: 0; }
 
 /* 꼬리말 */
 .site-footer { background: var(--ink); color: #c4c7cd; font-size: 16px; }
@@ -317,7 +314,6 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 0; }
   .latest .post-list li:first-child h2 { font-size: 27px; }
   .latest .post-list li:first-child .excerpt { margin-top: 10px; font-size: 16px; }
   .feeds { gap: 44px; padding: 40px var(--pad); }
-  .home .sidebar { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .post-list h2 { font-size: 20px; }
   .entry-title { font-size: 29px; }
   .single:not(.wide) .entry-content { font-size: 18px; }
