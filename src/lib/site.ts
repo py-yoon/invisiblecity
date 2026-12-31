@@ -110,5 +110,4 @@ export const SITES: [href: string, label: string][] = [
   [url('/spire/'), '세계 최고층 빌딩'],
   [url('/underground/'), '땅 아래 대한민국'],
   [url('/geology/'), '대한민국 돌 지도'],
-  [url('/am/'), '건축지도'],
 ];
