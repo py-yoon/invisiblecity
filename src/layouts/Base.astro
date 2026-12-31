@@ -135,14 +135,15 @@ const menu: [string, MenuItem[]][] = [
             <a href={url('/rss.xml')}>RSS</a>
           </p>
         </section>
-        <section>
+        {/* 첫 화면은 바로 위에 최신 글이 있어 뺀다 */}
+        {Astro.url.pathname !== url('/') && <section>
           <h2>최근 글</h2>
           <ul class="footer-posts">
             {posts.filter((p) => !isFeed(p)).slice(0, 10).map((p) => (
               <li><a href={postUrl(p)}>{p.data.title}</a><time datetime={p.data.date.toISOString()}>{fmtDate(p.data.date)}</time></li>
             ))}
           </ul>
-        </section>
+        </section>}
         <section>
           <h2>카테고리</h2>
           <ul class="footer-cats">
