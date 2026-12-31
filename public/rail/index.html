@@ -39,23 +39,24 @@ if (location.hostname === 'invisiblecity.co.kr') {
   #mapWrap { flex: 1 0 50%; position: relative; min-width: 0; min-height: 0; } #map { width: 100%; height: 100%; }
   #mapErr { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; background: #fff4e0; color: #7a4b00; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
   .pop { padding: 10px 12px; font-size: 12px; line-height: 1.6; max-width: 290px; }
-  .pop h3 { font-size: 14px; margin: 0 0 4px; }
+  .pop h3 { font-size: 14px; margin: 0 0 4px; border-left: 4px solid var(--c); padding-left: 6px; }
   .pop dl { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; margin: 6px 0; }
   .pop dt { color: #5b6675; } .pop dd { margin: 0; }
   .steps { display: flex; gap: 2px; margin: 6px 0 2px; padding: 0; list-style: none; }
   .steps li { flex: 1; height: 6px; background: #e1e5eb; border-radius: 2px; }
-  .steps li.on { background: var(--c); }
+  .steps li.on { background: var(--s); }
   .stg { font-weight: 700; }
-  .lbl { display: inline-block; background: #fff; border: 1px solid #1c2430; border-radius: 3px; padding: 0 5px; font-size: 11px; font-weight: 700; white-space: nowrap; }
-  #map.far .lbl { display: none; }
-  .end { display: block; width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid var(--c); }
+  .lbl { display: block; transform: translate(-50%, -50%); background: var(--c); color: #fff; border: 1.5px solid #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
+  .lbl.dim { opacity: .35; }
+  .end { display: block; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid var(--c); }
+  .end.dim { opacity: .25; }
   header { padding: 14px 16px 8px; }
   h1 { font-size: 17px; margin: 0 0 4px; }
   .sub { font-size: 12px; color: #5b6675; line-height: 1.5; }
   .notice { margin: 6px 0 0; padding: 6px 8px; background: #fff4e0; color: #7a4b00; border-radius: 6px; font-size: 12px; line-height: 1.5; }
   #chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; }
   .chip { border: 1px solid #c9d0da; background: #fff; border-radius: 14px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
-  .chip i { display: inline-block; width: 14px; height: 4px; margin-right: 5px; vertical-align: middle; }
+  .chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   .chip[aria-pressed="true"] { background: #1c2430; color: #fff; border-color: #1c2430; }
   #q { margin: 4px 16px 8px; padding: 8px 10px; border: 1px solid #c9d0da; border-radius: 6px; font: inherit; font-size: 13px; }
   #list { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid #e6e9ee; }
@@ -63,6 +64,13 @@ if (location.hostname === 'invisiblecity.co.kr') {
   #list button:hover, #list button:focus-visible { background: #f2f5f9; }
   .nm { font-size: 13px; font-weight: 600; }
   .mv { font-size: 12px; color: #5b6675; margin-top: 2px; }
+  .pill { display: inline-block; border-radius: 3px; padding: 0 5px; font-size: 11px; font-weight: 700; color: #fff; background: var(--s); margin-right: 4px; }
+  #list button[aria-current="true"] { background: #eef3fa; }
+  #legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: #3d4756; }
+  #legend svg { vertical-align: middle; margin-right: 4px; }
+  .big { display: none; }
+  html.framed h1 { display: none; } html.framed header { padding-top: 10px; } html.framed .big { display: inline; }
+  @media (max-width: 760px) { html.framed #mapWrap { flex-basis: 64%; } html.framed #legend { display: none; } }
   footer { padding: 8px 16px; font-size: 11px; color: #5b6675; line-height: 1.5; border-top: 1px solid #e6e9ee; }
   @media (max-width: 760px) { #app { flex-direction: column-reverse; } #mapWrap { flex: 0 0 55%; } #side { width: 100%; flex: 1 1 0; min-height: 0; display: block; overflow-y: auto; border-right: 0; border-top: 1px solid #d8dde5; } #list { overflow: visible; } #q { display: block; width: calc(100% - 32px); } }
 </style>
@@ -72,13 +80,18 @@ if (location.hostname === 'invisiblecity.co.kr') {
 <aside id="side">
   <header>
     <h1>제5차 국가철도망 수도권 노선 지도</h1>
-    <div class="sub">2026-12-30 고시 기준. 선 색은 지금의 추진 단계입니다. <span id="total"></span> <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/" target="_top">75개 전체 명단 보기</a></div>
-    <p class="notice"><b>선은 실제 노선이 아닙니다.</b> 계획에는 기점과 종점만 나옵니다. 알려진 경유지를 곧게 이은 개략선이며, 점선은 경유지가 정해지지 않은 노선입니다.</p>
+    <div class="sub">2026-12-30 고시 기준. 노선마다 색이 다릅니다. 노선을 누르면 구간·사업비와 추진 단계가 나옵니다. <span id="total"></span> <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/" target="_top">75개 전체 명단 보기</a><span class="big"> · <a href="/rail/" target="_blank" rel="noopener">큰 지도로 보기</a></span></div>
+    <p class="notice"><b>새 노선의 선은 실제 노선이 아닙니다.</b> 계획에는 기점과 종점만 나옵니다. 알려진 경유지를 이은 개략선이며, 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다.</p>
+    <ul id="legend">
+      <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-linecap="round"/></svg>새 노선(경유지를 이은 개략선)</li>
+      <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-dasharray="5 4"/></svg>기점·종점만 알려진 노선</li>
+      <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="6" stroke-linecap="round"/><line x1="3" y1="4" x2="27" y2="4" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></svg>지금 있는 선로를 고치는 사업(실제 선로)</li>
+    </ul>
   </header>
   <div id="chips" role="group" aria-label="추진 단계 고르기"></div>
   <input id="q" type="search" placeholder="노선·지역 이름 찾기" aria-label="노선·지역 이름 찾기">
   <ul id="list"></ul>
-  <footer>구간·연장·사업비는 국토교통부 보도자료(2026-12-29) 표의 값입니다. 단계는 <span id="asof"></span> 기준으로 확인한 것입니다.</footer>
+  <footer>구간·연장·사업비는 국토교통부 보도자료(2026-12-29) 표의 값입니다. 단계는 <span id="asof"></span> 기준으로 확인한 것입니다. 지금 있는 선로의 선형 © OpenStreetMap 기여자.</footer>
 </aside>
 <div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
 </div>
@@ -86,35 +99,73 @@ if (location.hostname === 'invisiblecity.co.kr') {
   <h2>이 지도에 대해</h2>
   <p>국토교통부가 2026년 12월 30일 고시한 「제5차 국가철도망 구축계획(2026~2035)」의 신규사업 75개 가운데 수도권을 지나는 노선을 지도에 옮겼습니다. 구간, 연장, 총사업비는 국토교통부 보도자료에 실린 표의 값 그대로입니다.</p>
   <p>국가철도망 구축계획에 들어갔다고 해서 착공이 정해진 것은 아닙니다. 계획에 반영된 뒤 사전타당성조사, 예비타당성조사, 기본계획, 설계를 차례로 거쳐야 착공합니다. 이 지도는 노선마다 그중 어디까지 왔는지를 색으로 나눠 보여 줍니다.</p>
-  <p>계획에는 노선의 기점과 종점만 적혀 있고 정거장과 선형은 뒤 단계에서 정해집니다. 그래서 선은 지방정부 발표나 보도로 알려진 경유지를 곧게 이은 개략선입니다. 경유지가 정해지지 않은 노선은 점선으로 그렸습니다. 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다.</p>
+  <p>계획에는 노선의 기점과 종점만 적혀 있고 정거장과 선형은 뒤 단계에서 정해집니다. 그래서 선은 지방정부 발표나 보도로 알려진 경유지를 이은 개략선입니다. 기점과 종점 말고는 알려진 경유지가 없는 노선은 점선으로 그렸습니다. 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다. 공항철도 급행화나 경부선 3복선화처럼 지금 있는 선로를 고치는 사업은 실제 선로를 따라 그리고 흰 줄무늬를 넣어 구분했습니다. 이 선형은 OpenStreetMap 자료입니다.</p>
   <p>전국 75개 노선의 구간·연장·사업비는 <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/">제5차 국가철도망 구축계획 75개 노선 전체 명단</a> 글에 옮겨 두었습니다.</p>
 </section>
 
 <script>window.navermap_authFailure = () => { document.getElementById('mapErr').hidden = false; };</script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=nbhyehsios"></script>
+<script src="real.js"></script>
 <script src="data.js"></script>
 <script>
 const N = naver.maps, ll = p => new N.LatLng(p[0], p[1]);
-const map = new N.Map('map', { center: new N.LatLng(37.52, 126.98), zoom: 10, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
-const far = () => document.getElementById('map').classList.toggle('far', map.getZoom() < 10);
-N.Event.addListener(map, 'zoom_changed', far); far();
+const $ = id => document.getElementById(id);
+const map = new N.Map('map', { center: new N.LatLng(37.52, 126.98), zoom: 10, minZoom: 7, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
 // 네이버 지도는 칸 크기가 바뀌어도 스스로 맞추지 않는다
-window.addEventListener('resize', () => { const w = document.getElementById('mapWrap'); map.setSize(new N.Size(w.clientWidth, w.clientHeight)); });
+window.addEventListener('resize', () => { const w = $('mapWrap'); map.setSize(new N.Size(w.clientWidth, w.clientHeight)); });
 const info = new N.InfoWindow({ borderColor: '#c9d0da' });
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const mid = l => l.paths[0][Math.floor(l.paths[0].length / 2)];
 const stageIdx = l => STAGES.findIndex(s => s.key === l.stage);
-const colorOf = l => STAGES[stageIdx(l)].color;
+const stageColor = l => STAGES[stageIdx(l)].color;
 const won = n => n >= 10000 ? (n / 10000).toFixed(n % 10000 ? 1 : 0) + '조 원' : n.toLocaleString() + '억 원';
-let active = null, query = '', overlays = [];
-const drawn = new Map();
+// 기점·종점 말고 알려진 경유지가 없으면 점선
+const sparse = l => !l.real && l.paths.every(p => p.length <= 3);
 
+// ── 선 다듬기 ──────────────────────────────────────────────
+// 경유지 사이는 곧게 잇고 꺾이는 자리만 둥글린다(곡선으로 이으면 없는 굴곡이 생긴다)
+function smooth(p) {
+  if (p.length < 3) return p;
+  const K = 0.79, out = [p[0]], len = (a, b) => Math.hypot(a[0] - b[0], (a[1] - b[1]) * K);
+  for (let i = 1; i < p.length - 1; i++) {
+    const a = p[i - 1], b = p[i], c = p[i + 1], r = Math.min(len(a, b), len(b, c)) * 0.4;
+    const p1 = [0, 1].map(x => b[x] + (a[x] - b[x]) * r / len(a, b)), p2 = [0, 1].map(x => b[x] + (c[x] - b[x]) * r / len(b, c));
+    for (let k = 0; k <= 8; k++) { const t = k / 8; out.push([0, 1].map(x => (1 - t) * (1 - t) * p1[x] + 2 * t * (1 - t) * b[x] + t * t * p2[x])); }
+  }
+  out.push(p[p.length - 1]);
+  return out;
+}
+// 같은 길을 쓰는 노선이 포개지지 않게 화면 픽셀만큼 옆으로 민다(확대 단계마다 다시 계산)
+const toPx = (p, W) => [(p[1] + 180) / 360 * W, (0.5 - Math.log(Math.tan(Math.PI / 4 + p[0] * Math.PI / 360)) / (2 * Math.PI)) * W];
+const toLL = (q, W) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * q[1] / W))) * 180 / Math.PI, q[0] / W * 360 - 180];
+function shift(p, px, zoom) {
+  if (!px) return p;
+  const W = 256 * 2 ** zoom, q = p.map(x => toPx(x, W));
+  return q.map((c, i) => {
+    const a = q[i - 1] || c, b = q[i + 1] || c;
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const len = Math.hypot(nx, ny) || 1;
+    return toLL([c[0] + nx / len * px, c[1] + ny / len * px], W);
+  });
+}
+// 길이 기준으로 frac 만큼 간 지점
+function along(p, frac) {
+  const d = [0]; for (let i = 1; i < p.length; i++) d.push(d[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], (p[i][1] - p[i - 1][1]) * 0.79));
+  const t = d[d.length - 1] * frac, i = Math.max(1, d.findIndex(x => x >= t)), u = (t - d[i - 1]) / ((d[i] - d[i - 1]) || 1);
+  return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * u, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * u];
+}
+for (const l of LINES) {
+  l.geo = l.paths.map(p => l.real ? p : smooth(p));
+  l.at = l.lab || along(l.geo[0], l.labAt ?? 0.5);
+}
+
+// ── 그리기 ────────────────────────────────────────────────
+let active = null, query = '', sel = null, overlays = [];
+const drawn = new Map(); // id → { lines:[{poly, raw, w, o}], ends:[], label }
 const visible = () => LINES.filter(l => (!active || l.stage === active) && (!query || (l.name + ' ' + l.seg + ' ' + l.via.join(' ')).includes(query)));
 
 function popup(l) {
   const i = stageIdx(l);
-  return `<div class="pop" style="--c:${colorOf(l)}"><h3>${esc(l.name)}</h3>${esc(l.seg)} · ${esc(l.work)}` +
+  return `<div class="pop" style="--c:${l.color};--s:${stageColor(l)}"><h3>${esc(l.name)}</h3>${esc(l.seg)} · ${esc(l.work)}` +
     `<ol class="steps" aria-label="추진 단계 ${i + 1}/${STAGES.length}">${STAGES.map((s, k) => `<li class="${k <= i ? 'on' : ''}" title="${esc(s.key)}"></li>`).join('')}</ol>` +
     `<span class="stg">${esc(l.stage)}</span>${l.stageNote ? ' — ' + esc(l.stageNote) : ''}` +
     `<dl><dt>연장</dt><dd>${l.km}km</dd><dt>총사업비</dt><dd>${won(l.cost)}${l.costNote ? ' (' + esc(l.costNote) + ')' : ''}</dd>` +
@@ -123,39 +174,82 @@ function popup(l) {
     l.src.filter(u => /^https:\/\//.test(u)).map((u, k) => `<a href="${esc(u)}" target="_blank" rel="noopener">근거 ${k + 1}</a>`).join(' · ') + '</div>';
 }
 
-function open(l) {
-  if (!drawn.has(l.id)) return;
-  info.setContent(popup(l)); info.open(map, ll(mid(l)));
+// 고른 노선만 또렷하게, 나머지는 흐리게
+function paint() {
+  for (const [id, d] of drawn) {
+    const on = sel === id, dim = sel && !on;
+    for (const x of d.lines) x.poly.setOptions({ strokeWeight: x.w + (x.w > 2 ? thick() : 0) + (on ? 2 : 0), strokeOpacity: dim ? x.o * 0.22 : x.o, zIndex: x.z + (on ? 100 : 0) });
+    for (const m of d.ends) m.getElement()?.firstElementChild?.classList.toggle('dim', !!dim);
+    d.label.getElement()?.firstElementChild?.classList.toggle('dim', !!dim);
+    d.label.setZIndex(on ? 300 : 200);
+  }
+  for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id === sel);
+  declutter();
 }
+function pick(l, fit) {
+  if (!drawn.has(l.id)) return;
+  sel = l.id;
+  if (fit) { const pts = l.geo.flat().map(ll), bd = new N.LatLngBounds(pts[0], pts[0]); pts.forEach(p => bd.extend(p)); map.fitBounds(bd, { top: 80, right: 80, bottom: 80, left: 80 }); }
+  info.setContent(popup(l)); info.open(map, ll(l.at)); paint();
+}
+function unpick() { if (sel === null) return; sel = null; info.close(); paint(); }
+N.Event.addListener(map, 'click', unpick);
+
+const thick = () => map.getZoom() <= 9 ? -1.5 : map.getZoom() <= 11 ? -0.5 : 0; // 멀리서 볼 때는 가늘게
+function reshape() { // 옆으로 민 선은 확대 단계가 바뀌면 다시 놓는다
+  const z = map.getZoom();
+  for (const d of drawn.values()) for (const x of d.lines) if (x.off) x.poly.setPath(shift(x.raw, x.off, z).map(ll));
+  paint();
+}
+// 이름표가 겹치면 긴 노선 것만 남긴다
+function declutter() {
+  const proj = map.getProjection(), z = map.getZoom(), kept = [];
+  const rows = [...drawn].map(([id, d]) => ({ id, d, l: LINES.find(x => x.id === id) })).sort((a, b) => (b.id === sel) - (a.id === sel) || b.l.km - a.l.km);
+  for (const { id, d, l } of rows) {
+    const p = proj.fromCoordToOffset(ll(l.at)), w = (l.short || l.name).length * 12 + 18, box = [p.x - w / 2, p.y - 11, p.x + w / 2, p.y + 11];
+    const show = id === sel || (z >= 9 && !kept.some(k => box[0] < k[2] && box[2] > k[0] && box[1] < k[3] && box[3] > k[1]));
+    d.label.setVisible(show); if (show) kept.push(box);
+  }
+}
+N.Event.addListener(map, 'zoom_changed', () => { reshape(); });
+N.Event.addListener(map, 'idle', declutter);
 
 function draw(fit) {
-  overlays.forEach(x => x.setMap(null)); overlays = []; drawn.clear(); info.close();
-  const rows = visible();
+  overlays.forEach(x => x.setMap(null)); overlays = []; drawn.clear(); info.close(); sel = null;
+  const rows = visible(), z = map.getZoom();
   for (const l of rows) {
-    const c = colorOf(l);
-    for (const raw of l.paths) {
-      const path = raw.map(ll);
-      const line = new N.Polyline({ map, path, strokeColor: c, strokeWeight: 5, strokeOpacity: 0.9, strokeStyle: l.approx ? 'shortdash' : 'solid', strokeLineCap: 'round', clickable: true });
-      N.Event.addListener(line, 'click', () => open(l));
-      overlays.push(line);
-      for (const p of [path[0], path[path.length - 1]])
-        overlays.push(new N.Marker({ map, position: p, clickable: false, icon: { content: `<i class="end" style="--c:${c}"></i>`, anchor: new N.Point(6, 6) } }));
+    const c = l.color, d = { lines: [], ends: [], label: null }, off = l.off || 0;
+    const add = (raw, opt, w, o, zi) => {
+      const poly = new N.Polyline({ map, path: shift(raw, off, z).map(ll), strokeLineCap: 'round', strokeLineJoin: 'round', clickable: true, strokeWeight: w, strokeOpacity: o, zIndex: zi, ...opt });
+      N.Event.addListener(poly, 'click', () => pick(l));
+      overlays.push(poly); d.lines.push({ poly, raw, off, w, o, z: zi });
+    };
+    for (const raw of l.geo) {
+      add(raw, { strokeColor: '#fff' }, 8, 0.9, 10);                                                    // 흰 테두리
+      add(raw, { strokeColor: c, strokeStyle: sparse(l) ? 'shortdash' : 'solid' }, 5, 1, 20);          // 본선
+      if (l.real) add(raw, { strokeColor: '#fff', strokeStyle: 'shortdash', strokeLineCap: 'butt' }, 1.5, 1, 21); // 기존 선로 무늬
+      const sp = shift(raw, off, z);
+      for (const p of [sp[0], sp[sp.length - 1]]) {
+        const m = new N.Marker({ map, position: ll(p), clickable: false, zIndex: 150, icon: { content: `<i class="end" style="--c:${c}"></i>`, anchor: new N.Point(5, 5) } });
+        overlays.push(m); d.ends.push(m);
+      }
     }
-    drawn.set(l.id, true);
-    const lab = new N.Marker({ map, position: ll(mid(l)), icon: { content: `<span class="lbl" style="border-color:${c}">${esc(l.short || l.name)}</span>`, anchor: new N.Point(20, 10) } });
-    N.Event.addListener(lab, 'click', () => open(l));
-    overlays.push(lab);
+    d.label = new N.Marker({ map, position: ll(l.at), zIndex: 200, icon: { content: `<span class="lbl" style="--c:${c}">${esc(l.short || l.name)}</span>`, anchor: new N.Point(0, 0) } });
+    N.Event.addListener(d.label, 'click', () => pick(l));
+    overlays.push(d.label); drawn.set(l.id, d);
   }
-  document.getElementById('list').innerHTML = rows.map(l =>
-    `<li><button data-id="${esc(l.id)}" style="--c:${colorOf(l)}"><div class="nm">${esc(l.name)}</div>` +
-    `<div class="mv">${esc(l.seg)} · ${l.km}km · ${won(l.cost)}<br><b>${esc(l.stage)}</b> · ${esc(l.carry)}</div></button></li>`).join('');
+  $('list').innerHTML = rows.map(l =>
+    `<li><button data-id="${esc(l.id)}" style="--c:${l.color};--s:${stageColor(l)}"><div class="nm">${esc(l.name)}</div>` +
+    `<div class="mv">${esc(l.seg)} · ${l.km}km · ${won(l.cost)}<br><span class="pill">${esc(l.stage)}</span>${esc(l.carry)}</div></button></li>`).join('') ||
+    '<li style="padding:12px 16px;font-size:13px;color:#5b6675">맞는 노선이 없습니다.</li>';
   if (fit && rows.length) {
-    const pts = rows.flatMap(l => l.paths.flat().map(ll)), bd = new N.LatLngBounds(pts[0], pts[0]);
+    const pts = rows.flatMap(l => l.geo.flat().map(ll)), bd = new N.LatLngBounds(pts[0], pts[0]);
     pts.forEach(p => bd.extend(p)); map.fitBounds(bd, { top: 40, right: 40, bottom: 40, left: 40 });
   }
+  paint();
 }
 
-const chips = document.getElementById('chips');
+const chips = $('chips');
 chips.innerHTML = STAGES.filter(s => LINES.some(l => l.stage === s.key)).map(s =>
   `<button class="chip" aria-pressed="false" data-s="${esc(s.key)}"><i style="background:${s.color}"></i>${esc(s.key)} ${LINES.filter(l => l.stage === s.key).length}</button>`).join('');
 chips.addEventListener('click', e => {
@@ -164,14 +258,13 @@ chips.addEventListener('click', e => {
   for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.s === active);
   draw(true);
 });
-document.getElementById('q').addEventListener('input', e => { query = e.target.value.trim(); draw(false); });
-document.getElementById('list').addEventListener('click', e => {
+$('q').addEventListener('input', e => { query = e.target.value.trim(); draw(false); });
+$('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const l = LINES.find(x => x.id === b.dataset.id), pts = l.paths.flat().map(ll), bd = new N.LatLngBounds(pts[0], pts[0]);
-  pts.forEach(p => bd.extend(p)); map.fitBounds(bd, { top: 80, right: 80, bottom: 80, left: 80 }); open(l);
+  pick(LINES.find(x => x.id === b.dataset.id), true);
 });
-document.getElementById('total').textContent = `모두 ${LINES.length}개 노선, ${LINES.reduce((a, l) => a + l.km, 0).toFixed(1)}km.`;
-document.getElementById('asof').textContent = AS_OF;
+$('total').textContent = `모두 ${LINES.length}개 노선, ${LINES.reduce((a, l) => a + l.km, 0).toFixed(1)}km.`;
+$('asof').textContent = AS_OF;
 draw(false); // 첫 화면은 서울 중심. 전체에 맞추면 원주·청주까지 잡혀 서울 안 노선이 뭉친다
 </script>
 </body>
