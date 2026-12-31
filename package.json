@@ -9,6 +9,7 @@
     "convert": "node scripts/convert.mjs"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "0.5.1",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
     "astro": "^7.5.4"

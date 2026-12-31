@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import fs from 'node:fs';
 import sitemap from '@astrojs/sitemap';
+import { satteri } from '@astrojs/markdown-satteri';
 
 // GitHub Pages 미리보기는 /invisiblecity/ 아래에서, 실제 도메인은 루트에서 돈다.
 const SITE = process.env.SITE ?? 'https://invisiblecity.co.kr';
@@ -19,6 +20,12 @@ for (const f of fs.readdirSync('src/content/posts')) {
   postInfo.set(encodeURI(`/${slug}/`), { lastmod: get('updated') || get('date'), cover: get('cover') });
 }
 const base = BASE.replace(/\/$/, '');
+
+// 글의 범위 표기(1~9, 10~49)가 취소선으로 바뀌지 않게, 물결표로 만든 취소선을 원래 글자로 되돌린다.
+// shortcut: ~~두 개~~로 쓴 진짜 취소선도 물결표 한 쌍으로 풀린다(쓰는 글 없음). 처리기에 취소선만 끄는 옵션이 생기면 그걸로 바꾼다.
+const noStrike = { name: 'no-strike', delete(node, ctx) {
+  ctx.replaceNode(node, [{ type: 'text', value: '~' }, ...node.children, { type: 'text', value: '~' }]);
+} };
 
 export default defineConfig({
   site: SITE,
@@ -43,5 +50,6 @@ export default defineConfig({
     }),
   ],
   // 스타일을 페이지 안에 넣는다: 배포가 퍼지는 1분 동안 새 페이지가 아직 없는 CSS 파일을 찾아 깨지는 일을 막는다
+  markdown: { processor: satteri({ mdastPlugins: [noStrike] }) },
   build: { format: 'directory', inlineStylesheets: 'always' },
 });
