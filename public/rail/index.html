@@ -30,10 +30,16 @@ if (location.hostname === 'invisiblecity.co.kr') {
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: #1c2430; }
-  #app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
-  #side { width: 360px; display: flex; flex-direction: column; border-right: 1px solid #d8dde5; background: #fff; }
+  #app { position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
   /* 네이버 지도가 #map 의 position 을 덮어써서 감싸는 칸에 크기를 준다 */
-  #mapWrap { flex: 1 0 50%; position: relative; min-width: 0; min-height: 0; } #map { width: 100%; height: 100%; }
+  #mapWrap { position: absolute; inset: 0; } #map { width: 100%; height: 100%; }
+  .float { position: absolute; z-index: 5; background: #fff; border-radius: 8px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+  #bar { top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; max-width: calc(100% - 70px); }
+  #tog { border: 0; background: #1c2430; color: #fff; border-radius: 6px; padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  #side { top: 56px; left: 10px; bottom: 10px; width: 330px; max-width: calc(100% - 20px); display: flex; flex-direction: column; overflow: hidden; }
+  #side[hidden] { display: none; }
+  #legendBox { left: 10px; bottom: 10px; z-index: 4; background: rgba(255,255,255,.93); padding: 5px 9px; max-width: calc(100% - 130px); }
+  .srcline { font-size: 10px; color: #6b7480; margin-top: 2px; }
   #mapErr { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; background: #fff4e0; color: #7a4b00; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
   .pop { padding: 10px 12px; font-size: 12px; line-height: 1.6; max-width: 290px; }
   .pop h3 { font-size: 14px; margin: 0 0 4px; border-left: 4px solid var(--c); padding-left: 6px; }
@@ -45,17 +51,20 @@ if (location.hostname === 'invisiblecity.co.kr') {
   .stg { font-weight: 700; }
   .lbl { display: block; transform: translate(-50%, -50%); background: var(--c); color: #fff; border: 1.5px solid #fff; border-radius: 10px; padding: 1px 7px; font-size: 11px; font-weight: 700; line-height: 1.5; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor: pointer; }
   .lbl.dim { opacity: .35; }
+  .lbl b { display: inline-block; min-width: 15px; height: 15px; line-height: 15px; margin: 0 4px 0 -4px; border-radius: 8px; background: #fff; color: var(--c); text-align: center; font-size: 10px; }
+  .of { color: #5b6675; }
+  #stages { margin: 8px 16px 0; padding: 0 0 0 0; list-style: none; counter-reset: st; display: flex; flex-wrap: wrap; gap: 2px 4px; font-size: 11px; color: #8a93a0; }
+  #stages li { counter-increment: st; } #stages li::before { content: counter(st) " "; font-weight: 700; } #stages li:not(:last-child)::after { content: " ›"; }
+  #stages li.has { color: #1c2430; font-weight: 700; }
   .end { display: block; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid var(--c); }
   .end.dim { opacity: .25; }
-  header { padding: 14px 16px 8px; }
-  h1 { font-size: 17px; margin: 0 0 4px; }
-  .sub { font-size: 12px; color: #5b6675; line-height: 1.5; }
-  .notice { margin: 6px 0 0; padding: 6px 8px; background: #fff4e0; color: #7a4b00; border-radius: 6px; font-size: 12px; line-height: 1.5; }
+  h1 { font-size: 14px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 12px; color: #5b6675; line-height: 1.5; padding: 10px 16px 0; }
   #chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; }
   .chip { border: 1px solid #c9d0da; background: #fff; border-radius: 14px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   .chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
   .chip[aria-pressed="true"] { background: #1c2430; color: #fff; border-color: #1c2430; }
-  #q { margin: 4px 16px 8px; padding: 8px 10px; border: 1px solid #c9d0da; border-radius: 6px; font: inherit; font-size: 13px; }
+  #q { margin: 4px 16px 8px; width: calc(100% - 32px); padding: 8px 10px; border: 1px solid #c9d0da; border-radius: 6px; font: inherit; font-size: 13px; }
   #list { flex: 1; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid #e6e9ee; }
   #list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid #eef0f3; border-left: 4px solid var(--c); background: #fff; padding: 8px 12px; font: inherit; cursor: pointer; }
   #list button:hover, #list button:focus-visible { background: #f2f5f9; }
@@ -63,35 +72,33 @@ if (location.hostname === 'invisiblecity.co.kr') {
   .mv { font-size: 12px; color: #5b6675; margin-top: 2px; }
   .pill { display: inline-block; border-radius: 3px; padding: 0 5px; font-size: 11px; font-weight: 700; color: #fff; background: var(--s); margin-right: 4px; }
   #list button[aria-current="true"] { background: #eef3fa; }
-  #legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: #3d4756; }
+  #legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: #3d4756; }
   #legend svg { vertical-align: middle; margin-right: 4px; } #legend input { margin: 0 2px 0 0; vertical-align: middle; }
   .big { display: none; }
-  html.framed h1 { display: none; } html.framed header { padding-top: 10px; } html.framed .big { display: inline; }
-  @media (max-width: 760px) { html.framed #mapWrap { flex-basis: 64%; } html.framed #legend li:not(:last-child) { display: none; } }
-  footer { padding: 8px 16px; font-size: 11px; color: #5b6675; line-height: 1.5; border-top: 1px solid #e6e9ee; }
-  @media (max-width: 760px) { #app { flex-direction: column-reverse; } #mapWrap { flex: 0 0 55%; } #side { width: 100%; flex: 1 1 0; min-height: 0; display: block; overflow-y: auto; border-right: 0; border-top: 1px solid #d8dde5; } #list { overflow: visible; } #q { display: block; width: calc(100% - 32px); } }
+  html.framed h1 { display: none; } html.framed #bar { padding-right: 4px; } html.framed .big { display: inline; }
+  @media (max-width: 760px) { #side { width: auto; right: 10px; } #legendBox { max-width: calc(100% - 20px); bottom: 26px; } .srcline { display: none; } }
 </style>
 </head>
 <body>
 <div id="app">
-<aside id="side">
-  <header>
-    <h1>제5차 국가철도망 수도권 노선 지도</h1>
-    <div class="sub">2026-12-30 고시 기준. 노선마다 색이 다릅니다. 노선을 누르면 구간·사업비와 추진 단계가 나옵니다. <span id="total"></span> <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/" target="_top">75개 전체 명단 보기</a><span class="big"> · <a href="/rail/" target="_blank" rel="noopener">큰 지도로 보기</a></span></div>
-    <p class="notice"><b>새 노선의 선은 실제 노선이 아닙니다.</b> 계획에는 기점과 종점만 나옵니다. 알려진 경유지를 이은 개략선이며, 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다.</p>
-    <ul id="legend">
-      <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-linecap="round"/></svg>새 노선(경유지를 이은 개략선)</li>
-      <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-dasharray="5 4"/></svg>기점·종점만 알려진 노선</li>
-      <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="6" stroke-linecap="round"/><line x1="3" y1="4" x2="27" y2="4" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></svg>지금 있는 선로를 고치는 사업(실제 선로)</li>
-      <li><label><input type="checkbox" id="base" checked> <svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-opacity=".45" stroke-width="3"/></svg>지금 다니는 전철 노선(연한 선)</label></li>
-    </ul>
-  </header>
+<div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
+<div id="bar" class="float"><button id="tog" aria-expanded="false" aria-controls="side">☰ 노선 목록</button><h1>제5차 국가철도망 수도권 노선 지도</h1></div>
+<aside id="side" class="float" hidden>
+  <div class="sub"><span id="total"></span> 2026-12-30 고시 기준. <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/" target="_top">75개 전체 명단</a><span class="big"> · <a href="/rail/" target="_blank" rel="noopener">큰 지도로 보기</a></span></div>
+  <ol id="stages" aria-label="계획에서 개통까지의 순서"></ol>
   <div id="chips" role="group" aria-label="추진 단계 고르기"></div>
   <input id="q" type="search" placeholder="노선·지역 이름 찾기" aria-label="노선·지역 이름 찾기">
   <ul id="list"></ul>
-  <footer>구간·연장·사업비는 국토교통부 보도자료(2026-12-29) 표의 값입니다. 단계는 <span id="asof"></span> 기준으로 확인한 것입니다. 지금 있는 선로와 전철 노선의 선형 © OpenStreetMap 기여자.</footer>
 </aside>
-<div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
+<div id="legendBox" class="float">
+  <ul id="legend">
+    <li><svg width="26" height="8" aria-hidden="true"><line x1="2" y1="4" x2="24" y2="4" stroke="#5b6675" stroke-width="5" stroke-linecap="round"/></svg>새 노선(개략선)</li>
+    <li><svg width="26" height="8" aria-hidden="true"><line x1="2" y1="4" x2="24" y2="4" stroke="#5b6675" stroke-width="5" stroke-dasharray="5 4"/></svg>기·종점만 알려진 노선</li>
+    <li><svg width="26" height="8" aria-hidden="true"><line x1="2" y1="4" x2="24" y2="4" stroke="#5b6675" stroke-width="6" stroke-linecap="round"/><line x1="3" y1="4" x2="23" y2="4" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></svg>기존 선로 개량(실제 선로)</li>
+    <li><label><input type="checkbox" id="base" checked> <svg width="26" height="8" aria-hidden="true"><line x1="2" y1="4" x2="24" y2="4" stroke="#5b6675" stroke-opacity=".45" stroke-width="3"/></svg>지금 다니는 전철</label></li>
+  </ul>
+  <div class="srcline">표 : 국토교통부(2026-12-29) · 추진 단계 : <span id="asof"></span> 기준 · 선형 © OpenStreetMap 기여자</div>
+</div>
 </div>
 
 <script>window.navermap_authFailure = () => { document.getElementById('mapErr').hidden = false; };</script>
@@ -105,6 +112,9 @@ const $ = id => document.getElementById(id);
 const map = new N.Map('map', { center: new N.LatLng(37.52, 126.98), zoom: 10, minZoom: 7, zoomControl: true, zoomControlOptions: { position: N.Position.TOP_RIGHT }, scaleControl: true, mapDataControl: false });
 // 네이버 지도는 칸 크기가 바뀌어도 스스로 맞추지 않는다
 window.addEventListener('resize', () => { const w = $('mapWrap'); map.setSize(new N.Size(w.clientWidth, w.clientHeight)); });
+// 목록은 지도 위에 여닫는다(지도는 늘 화면 전체)
+const drawer = open => { $('side').hidden = !open; $('tog').setAttribute('aria-expanded', open); $('legendBox').hidden = open && innerWidth <= 760; };
+$('tog').addEventListener('click', () => drawer($('side').hidden));
 const info = new N.InfoWindow({ borderColor: '#c9d0da' });
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -165,8 +175,8 @@ const visible = () => LINES.filter(l => (!active || l.stage === active) && (!que
 function popup(l) {
   const i = stageIdx(l);
   return `<div class="pop" style="--c:${l.color};--s:${stageColor(l)}"><h3>${esc(l.name)}</h3>${esc(l.seg)} · ${esc(l.work)}` +
-    `<ol class="steps" aria-label="추진 단계 ${i + 1}/${STAGES.length}">${STAGES.map((s, k) => `<li class="${k <= i ? 'on' : ''}" title="${esc(s.key)}"></li>`).join('')}</ol>` +
-    `<span class="stg">${esc(l.stage)}</span>${l.stageNote ? ' — ' + esc(l.stageNote) : ''}` +
+    `<ol class="steps" aria-label="추진 단계 ${i + 1}/${STAGES.length}">${STAGES.map((s, k) => `<li class="${k <= i ? 'on' : ''}" title="${k + 1} ${esc(s.key)}"></li>`).join('')}</ol>` +
+    `<span class="stg">${i + 1}단계 ${esc(l.stage)}</span> <span class="of">(모두 ${STAGES.length}단계)</span>${l.stageNote ? '<br>' + esc(l.stageNote) : ''}` +
     `<dl><dt>연장</dt><dd>${l.km}km</dd><dt>총사업비</dt><dd>${won(l.cost)}${l.costNote ? ' (' + esc(l.costNote) + ')' : ''}</dd>` +
     `<dt>구분</dt><dd>${esc(l.carry)}</dd><dt>경유지</dt><dd>${esc(l.via.join(' → '))}${l.approx ? ' (미확정)' : ''}</dd></dl>` +
     (l.note ? esc(l.note) + '<br>' : '') +
@@ -188,7 +198,7 @@ function paint() {
 function pick(l, fit) {
   if (!drawn.has(l.id)) return;
   sel = l.id;
-  if (fit) { const pts = l.geo.flat().map(ll), bd = new N.LatLngBounds(pts[0], pts[0]); pts.forEach(p => bd.extend(p)); map.fitBounds(bd, { top: 80, right: 80, bottom: 80, left: 80 }); }
+  if (fit) { const pts = l.geo.flat().map(ll), bd = new N.LatLngBounds(pts[0], pts[0]); pts.forEach(p => bd.extend(p)); map.fitBounds(bd, { top: 80, right: 80, bottom: 80, left: $('side').hidden ? 80 : 400 }); }
   info.setContent(popup(l)); info.open(map, ll(l.at)); paint();
 }
 function unpick() { if (sel === null) return; sel = null; info.close(); paint(); }
@@ -205,7 +215,7 @@ function declutter() {
   const proj = map.getProjection(), z = map.getZoom(), kept = [];
   const rows = [...drawn].map(([id, d]) => ({ id, d, l: LINES.find(x => x.id === id) })).sort((a, b) => (b.id === sel) - (a.id === sel) || b.l.km - a.l.km);
   for (const { id, d, l } of rows) {
-    const p = proj.fromCoordToOffset(ll(l.at)), w = (l.short || l.name).length * 12 + 18, box = [p.x - w / 2, p.y - 11, p.x + w / 2, p.y + 11];
+    const p = proj.fromCoordToOffset(ll(l.at)), w = (l.short || l.name).length * 12 + 34, box = [p.x - w / 2, p.y - 11, p.x + w / 2, p.y + 11];
     const show = id === sel || (z >= 9 && !kept.some(k => box[0] < k[2] && box[2] > k[0] && box[1] < k[3] && box[3] > k[1]));
     d.label.setVisible(show); if (show) kept.push(box);
   }
@@ -233,13 +243,13 @@ function draw(fit) {
         overlays.push(m); d.ends.push(m);
       }
     }
-    d.label = new N.Marker({ map, position: ll(l.at), zIndex: 200, icon: { content: `<span class="lbl" style="--c:${c}">${esc(l.short || l.name)}</span>`, anchor: new N.Point(0, 0) } });
+    d.label = new N.Marker({ map, position: ll(l.at), zIndex: 200, icon: { content: `<span class="lbl" style="--c:${c}"><b title="${stageIdx(l) + 1}단계 ${esc(l.stage)}">${stageIdx(l) + 1}</b>${esc(l.short || l.name)}</span>`, anchor: new N.Point(0, 0) } });
     N.Event.addListener(d.label, 'click', () => pick(l));
     overlays.push(d.label); drawn.set(l.id, d);
   }
   $('list').innerHTML = rows.map(l =>
     `<li><button data-id="${esc(l.id)}" style="--c:${l.color};--s:${stageColor(l)}"><div class="nm">${esc(l.name)}</div>` +
-    `<div class="mv">${esc(l.seg)} · ${l.km}km · ${won(l.cost)}<br><span class="pill">${esc(l.stage)}</span>${esc(l.carry)}</div></button></li>`).join('') ||
+    `<div class="mv">${esc(l.seg)} · ${l.km}km · ${won(l.cost)}<br><span class="pill">${stageIdx(l) + 1}단계 ${esc(l.stage)}</span>${esc(l.carry)}</div></button></li>`).join('') ||
     '<li style="padding:12px 16px;font-size:13px;color:#5b6675">맞는 노선이 없습니다.</li>';
   if (fit && rows.length) {
     const pts = rows.flatMap(l => l.geo.flat().map(ll)), bd = new N.LatLngBounds(pts[0], pts[0]);
@@ -250,7 +260,8 @@ function draw(fit) {
 
 const chips = $('chips');
 chips.innerHTML = STAGES.filter(s => LINES.some(l => l.stage === s.key)).map(s =>
-  `<button class="chip" aria-pressed="false" data-s="${esc(s.key)}"><i style="background:${s.color}"></i>${esc(s.key)} ${LINES.filter(l => l.stage === s.key).length}</button>`).join('');
+  `<button class="chip" aria-pressed="false" data-s="${esc(s.key)}"><i style="background:${s.color}"></i>${STAGES.indexOf(s) + 1}단계 ${esc(s.key)} ${LINES.filter(l => l.stage === s.key).length}</button>`).join('');
+$('stages').innerHTML = STAGES.map((s, k) => `<li title="${esc(s.desc)}"${LINES.some(l => l.stage === s.key) ? ' class="has"' : ''}>${esc(s.key)}</li>`).join('');
 chips.addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
   active = active === b.dataset.s ? null : b.dataset.s;
@@ -260,8 +271,10 @@ chips.addEventListener('click', e => {
 $('q').addEventListener('input', e => { query = e.target.value.trim(); draw(false); });
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (innerWidth <= 760) drawer(false);
   pick(LINES.find(x => x.id === b.dataset.id), true);
 });
+$('tog').textContent = `☰ 노선 목록 ${LINES.length}`;
 $('total').textContent = `모두 ${LINES.length}개 노선, ${LINES.reduce((a, l) => a + l.km, 0).toFixed(1)}km.`;
 $('asof').textContent = AS_OF;
 draw(false); // 첫 화면은 서울 중심. 전체에 맞추면 원주·청주까지 잡혀 서울 안 노선이 뭉친다

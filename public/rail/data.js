@@ -5,14 +5,18 @@
 // color 는 노선마다 다른 선 색(가까이 지나는 노선끼리 겹치지 않게 골랐다). off 는 같은 길을 쓰는 노선과 포개지지 않게 옆으로 미는 픽셀.
 // real:true 는 지금 있는 선로를 고치는 사업으로, paths 가 real.js(scripts/rail-osm.mjs 가 만듦)의 실제 선형이다.
 const AS_OF = '2026-12-30';
+// 계획에 실린 뒤 열차가 다니기까지의 순서. 화면에는 1번부터 번호를 붙여 보여 준다. key 는 LINES 의 stage 와 글자가 같아야 한다.
 const STAGES = [
-  { key: '계획 반영', color: '#6b7789' },
-  { key: '사전타당성조사', color: '#2b6cb0' },
-  { key: '예타·민자적격성조사', color: '#c05621' },
-  { key: '예타 통과', color: '#b7791f' },
-  { key: '기본계획', color: '#2f855a' },
-  { key: '설계', color: '#2c7a7b' },
-  { key: '착공', color: '#9b2c2c' },
+  { key: '계획 반영', color: '#6b7789', desc: '국가철도망 구축계획에 실림' },
+  { key: '사전타당성조사', color: '#2b6cb0', desc: '노선·사업비를 다듬는 조사' },
+  { key: '예타·민자적격성조사', color: '#c05621', desc: '예비타당성조사(민자는 적격성조사)를 받는 중' },
+  { key: '예타 통과', color: '#b7791f', desc: '예비타당성조사 통과' },
+  { key: '기본계획', color: '#2f855a', desc: '노선·정거장을 정해 고시' },
+  { key: '설계', color: '#2c7a7b', desc: '기본설계·실시설계' },
+  { key: '사업계획 승인·보상', color: '#6b46c1', desc: '사업(실시)계획 승인, 땅 보상' },
+  { key: '착공', color: '#9b2c2c', desc: '공사' },
+  { key: '시험운행', color: '#b83280', desc: '시설물 검증·영업시운전' },
+  { key: '개통', color: '#1a202c', desc: '열차 운행' },
 ];
 // 자주 쓰는 지점
 const P = {
