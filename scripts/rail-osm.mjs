@@ -10,6 +10,7 @@ const JOBS = [ // id: [OSM 관계, 기점, 종점 쪽 지점, (있으면) 기점
   ['gyeonggang-2x', 8824194, [37.409, 127.2035], [37.2603, 127.4903]],
   ['gyeonggang-gtx', 8824194, [37.399, 127.253], [37.2828, 127.6283]], // GTX-D 가 함께 쓰는 경기광주~여주
   ['gyeongwon', 8817574, [38.1013, 127.074], [38.233, 127.163]],
+  ['bundang-cheongnyangni', 8817574, [37.5612, 127.0371], [37.5802, 127.047]], // 경원선 왕십리~청량리 옆에 놓는 단선
 ];
 // 계획 노선인데 OpenStreetMap 에 제안 선형(railway=proposed)이 그려져 있는 것: id: [길 번호, 기점]
 const WAYS = [
@@ -79,3 +80,49 @@ for (const [id, way, from] of WAYS) {
 }
 fs.writeFileSync(new URL('../public/rail/real.js', import.meta.url),
   '// scripts/rail-osm.mjs 가 만든 파일. 손으로 고치지 말 것. 선형 자료 © OpenStreetMap 기여자(ODbL)\nconst REAL = ' + JSON.stringify(out).replace(/"([\w-]+)":/g, '\n  "$1":') .replace(/}$/, '\n}') + ';\n');
+
+// ── 바탕에 연하게 까는 지금의 수도권 전철 노선 → public/rail/base.js ──
+// 노선 관계(수도권 전철, 노선색 있음)의 선로를 노선별로 모아 잇고, 나란한 상·하행 가운데 한쪽만 남긴다.
+{
+  const j = await overpass('[out:json][timeout:180];relation["type"="route"]["network"~"수도권 전철"]["colour"](36.9,126.35,38.0,127.75)->.r;.r out body;way(r.r)["railway"~"^(rail|subway|light_rail)$"];out geom;', 'base');
+  const ways = new Map(j.elements.filter(e => e.type === 'way').map(w => [w.id, w])), lines = new Map();
+  for (const r of j.elements.filter(e => e.type === 'relation')) {
+    const key = r.tags.ref || r.tags.name, L = lines.get(key) ?? lines.set(key, { c: r.tags.colour, ids: new Set() }).get(key);
+    for (const m of r.members) if (m.type === 'way' && ways.has(m.ref)) L.ids.add(m.ref);
+  }
+  const segDist = (p, a, b) => { // km
+    const k = Math.cos(p[0] * Math.PI / 180), x = (p[1] - a[1]) * k, y = p[0] - a[0], bx = (b[1] - a[1]) * k, by = b[0] - a[0], L = bx * bx + by * by;
+    const u = L ? Math.max(0, Math.min(1, (x * bx + y * by) / L)) : 0; return Math.hypot(x - u * bx, y - u * by) * 111.2;
+  };
+  const base = []; let pts = 0;
+  for (const [key, L] of lines) {
+    // 끝 노드가 정확히 둘이 만나는 곳에서 길을 이어 붙인다
+    let chains = [...L.ids].map(id => { const w = ways.get(id); return { n: [...w.nodes], p: w.geometry.map(g => [g.lat, g.lon]) }; });
+    for (let merged = true; merged;) {
+      merged = false; const ends = new Map();
+      for (const c of chains) for (const e of [c.n[0], c.n.at(-1)]) ends.set(e, (ends.get(e) || 0) + 1);
+      outer: for (const a of chains) for (const b of chains) {
+        if (a === b) continue;
+        for (const [ra, rb] of [[0, 0], [0, 1], [1, 0], [1, 1]]) {
+          const an = ra ? [...a.n].reverse() : a.n, bn = rb ? [...b.n].reverse() : b.n;
+          if (an.at(-1) !== bn[0] || ends.get(bn[0]) !== 2) continue;
+          const ap = ra ? [...a.p].reverse() : a.p, bp = rb ? [...b.p].reverse() : b.p;
+          a.n = [...an, ...bn.slice(1)]; a.p = [...ap, ...bp.slice(1)]; chains = chains.filter(c => c !== b); merged = true; break outer;
+        }
+      }
+    }
+    const len = p => p.reduce((s, q, i) => i ? s + dist(p[i - 1], q) : 0, 0);
+    chains = chains.map(c => simplify(c.p, 0.03)).filter(p => len(p) > 0.3).sort((a, b) => len(b) - len(a));
+    const kept = [];
+    for (const p of chains) { // 이미 남긴 선에서 40m 안에 거의 다 들어오면 반대 방향 선로다
+      const near = q => kept.some(k => k.some((_, i) => i && segDist(q, k[i - 1], k[i]) < 0.04));
+      if (p.filter(near).length / p.length < 0.8) kept.push(p);
+    }
+    pts += kept.reduce((s, p) => s + p.length, 0);
+    base.push({ n: key, c: L.c, p: kept.map(p => p.map(q => [+q[0].toFixed(4), +q[1].toFixed(4)])) });
+    console.log('바탕', key, L.c, L.ids.size + '길 →', kept.length + '선');
+  }
+  fs.writeFileSync(new URL('../public/rail/base.js', import.meta.url),
+    '// scripts/rail-osm.mjs 가 만든 파일. 손으로 고치지 말 것. 선형 자료 © OpenStreetMap 기여자(ODbL)\nconst BASE = ' + JSON.stringify(base).replace(/\{"n":/g, '\n  {"n":').replace(/]$/, '\n]') + ';\n');
+  console.log('바탕 노선', base.length + '개,', pts + '점');
+}

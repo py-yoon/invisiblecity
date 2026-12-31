@@ -67,10 +67,10 @@ if (location.hostname === 'invisiblecity.co.kr') {
   .pill { display: inline-block; border-radius: 3px; padding: 0 5px; font-size: 11px; font-weight: 700; color: #fff; background: var(--s); margin-right: 4px; }
   #list button[aria-current="true"] { background: #eef3fa; }
   #legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 11px; color: #3d4756; }
-  #legend svg { vertical-align: middle; margin-right: 4px; }
+  #legend svg { vertical-align: middle; margin-right: 4px; } #legend input { margin: 0 2px 0 0; vertical-align: middle; }
   .big { display: none; }
   html.framed h1 { display: none; } html.framed header { padding-top: 10px; } html.framed .big { display: inline; }
-  @media (max-width: 760px) { html.framed #mapWrap { flex-basis: 64%; } html.framed #legend { display: none; } }
+  @media (max-width: 760px) { html.framed #mapWrap { flex-basis: 64%; } html.framed #legend li:not(:last-child) { display: none; } }
   footer { padding: 8px 16px; font-size: 11px; color: #5b6675; line-height: 1.5; border-top: 1px solid #e6e9ee; }
   @media (max-width: 760px) { #app { flex-direction: column-reverse; } #mapWrap { flex: 0 0 55%; } #side { width: 100%; flex: 1 1 0; min-height: 0; display: block; overflow-y: auto; border-right: 0; border-top: 1px solid #d8dde5; } #list { overflow: visible; } #q { display: block; width: calc(100% - 32px); } }
 </style>
@@ -86,12 +86,13 @@ if (location.hostname === 'invisiblecity.co.kr') {
       <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-linecap="round"/></svg>새 노선(경유지를 이은 개략선)</li>
       <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="5" stroke-dasharray="5 4"/></svg>기점·종점만 알려진 노선</li>
       <li><svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-width="6" stroke-linecap="round"/><line x1="3" y1="4" x2="27" y2="4" stroke="#fff" stroke-width="1.6" stroke-dasharray="4 3"/></svg>지금 있는 선로를 고치는 사업(실제 선로)</li>
+      <li><label><input type="checkbox" id="base" checked> <svg width="30" height="8" aria-hidden="true"><line x1="2" y1="4" x2="28" y2="4" stroke="#5b6675" stroke-opacity=".65" stroke-width="3"/></svg>지금 다니는 전철 노선(연한 선)</label></li>
     </ul>
   </header>
   <div id="chips" role="group" aria-label="추진 단계 고르기"></div>
   <input id="q" type="search" placeholder="노선·지역 이름 찾기" aria-label="노선·지역 이름 찾기">
   <ul id="list"></ul>
-  <footer>구간·연장·사업비는 국토교통부 보도자료(2026-12-29) 표의 값입니다. 단계는 <span id="asof"></span> 기준으로 확인한 것입니다. 지금 있는 선로의 선형 © OpenStreetMap 기여자.</footer>
+  <footer>구간·연장·사업비는 국토교통부 보도자료(2026-12-29) 표의 값입니다. 단계는 <span id="asof"></span> 기준으로 확인한 것입니다. 지금 있는 선로와 전철 노선의 선형 © OpenStreetMap 기여자.</footer>
 </aside>
 <div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
 </div>
@@ -99,12 +100,13 @@ if (location.hostname === 'invisiblecity.co.kr') {
   <h2>이 지도에 대해</h2>
   <p>국토교통부가 2026년 12월 30일 고시한 「제5차 국가철도망 구축계획(2026~2035)」의 신규사업 75개 가운데 수도권을 지나는 노선을 지도에 옮겼습니다. 구간, 연장, 총사업비는 국토교통부 보도자료에 실린 표의 값 그대로입니다.</p>
   <p>국가철도망 구축계획에 들어갔다고 해서 착공이 정해진 것은 아닙니다. 계획에 반영된 뒤 사전타당성조사, 예비타당성조사, 기본계획, 설계를 차례로 거쳐야 착공합니다. 이 지도는 노선마다 그중 어디까지 왔는지를 색으로 나눠 보여 줍니다.</p>
-  <p>계획에는 노선의 기점과 종점만 적혀 있고 정거장과 선형은 뒤 단계에서 정해집니다. 그래서 선은 지방정부 발표나 보도로 알려진 경유지를 이은 개략선입니다. 기점과 종점 말고는 알려진 경유지가 없는 노선은 점선으로 그렸습니다. 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다. 공항철도 급행화나 경부선 3복선화처럼 지금 있는 선로를 고치는 사업은 실제 선로를 따라 그리고 흰 줄무늬를 넣어 구분했습니다. 이 선형은 OpenStreetMap 자료입니다.</p>
+  <p>계획에는 노선의 기점과 종점만 적혀 있고 정거장과 선형은 뒤 단계에서 정해집니다. 그래서 선은 지방정부 발표나 보도로 알려진 경유지를 이은 개략선입니다. 기점과 종점 말고는 알려진 경유지가 없는 노선은 점선으로 그렸습니다. 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다. 공항철도 급행화나 경부선 3복선화처럼 지금 있는 선로를 고치는 사업은 실제 선로를 따라 그리고 흰 줄무늬를 넣어 구분했습니다. 바탕의 연한 선은 지금 다니는 수도권 전철 노선입니다. 이 선형들은 OpenStreetMap 자료입니다.</p>
   <p>전국 75개 노선의 구간·연장·사업비는 <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/">제5차 국가철도망 구축계획 75개 노선 전체 명단</a> 글에 옮겨 두었습니다.</p>
 </section>
 
 <script>window.navermap_authFailure = () => { document.getElementById('mapErr').hidden = false; };</script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=nbhyehsios"></script>
+<script src="base.js"></script>
 <script src="real.js"></script>
 <script src="data.js"></script>
 <script>
@@ -157,6 +159,10 @@ for (const l of LINES) {
   l.geo = l.paths.map(p => l.real ? p : smooth(p));
   l.at = l.lab || along(l.geo[0], l.labAt ?? 0.5);
 }
+
+// 지금 다니는 수도권 전철 노선을 바탕에 연하게 깐다(누를 수 없다)
+const baseLines = BASE.flatMap(b => b.p.map(p => new N.Polyline({ map, path: p.map(ll), strokeColor: b.c, strokeWeight: 3, strokeOpacity: 0.65, clickable: false, zIndex: 1 })));
+$('base').addEventListener('change', e => baseLines.forEach(x => x.setMap(e.target.checked ? map : null)));
 
 // ── 그리기 ────────────────────────────────────────────────
 let active = null, query = '', sel = null, overlays = [];
