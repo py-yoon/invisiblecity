@@ -31,9 +31,6 @@ if (location.hostname === 'invisiblecity.co.kr') {
   * { box-sizing: border-box; }
   html, body { margin: 0; font-family: "Malgun Gothic", system-ui, sans-serif; color: #1c2430; }
   #app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
-  #about { max-width: 760px; margin: 0 auto; padding: 24px 16px 96px; font-size: 14px; line-height: 1.7; }
-  #about h2 { font-size: 16px; margin: 0 0 8px; }
-  html.framed #about { display: none; }
   #side { width: 360px; display: flex; flex-direction: column; border-right: 1px solid #d8dde5; background: #fff; }
   /* 네이버 지도가 #map 의 position 을 덮어써서 감싸는 칸에 크기를 준다 */
   #mapWrap { flex: 1 0 50%; position: relative; min-width: 0; min-height: 0; } #map { width: 100%; height: 100%; }
@@ -96,13 +93,6 @@ if (location.hostname === 'invisiblecity.co.kr') {
 </aside>
 <div id="mapWrap"><div id="map"></div><div id="mapErr" hidden>네이버 지도를 불러오지 못했습니다. 목록은 그대로 볼 수 있습니다.</div></div>
 </div>
-<section id="about">
-  <h2>이 지도에 대해</h2>
-  <p>국토교통부가 2026년 12월 30일 고시한 「제5차 국가철도망 구축계획(2026~2035)」의 신규사업 75개 가운데 수도권을 지나는 노선을 지도에 옮겼습니다. 구간, 연장, 총사업비는 국토교통부 보도자료에 실린 표의 값 그대로입니다.</p>
-  <p>국가철도망 구축계획에 들어갔다고 해서 착공이 정해진 것은 아닙니다. 계획에 반영된 뒤 사전타당성조사, 예비타당성조사, 기본계획, 설계를 차례로 거쳐야 착공합니다. 이 지도는 노선마다 그중 어디까지 왔는지를 색으로 나눠 보여 줍니다.</p>
-  <p>계획에는 노선의 기점과 종점만 적혀 있고 정거장과 선형은 뒤 단계에서 정해집니다. 그래서 선은 지방정부 발표나 보도로 알려진 경유지를 이은 개략선입니다. 기점과 종점 말고는 알려진 경유지가 없는 노선은 점선으로 그렸습니다. 선이 지나는 자리에 역이 생긴다는 뜻이 아닙니다. 공항철도 급행화나 경부선 3복선화처럼 지금 있는 선로를 고치는 사업은 실제 선로를 따라 그리고 흰 줄무늬를 넣어 구분했습니다. 바탕의 연한 선은 지금 다니는 수도권 전철 노선입니다. 이 선형들은 OpenStreetMap 자료입니다.</p>
-  <p>전국 75개 노선의 구간·연장·사업비는 <a href="/제5차-국가철도망-구축계획-75개-노선-전체-명단-수도권-추진-단계/">제5차 국가철도망 구축계획 75개 노선 전체 명단</a> 글에 옮겨 두었습니다.</p>
-</section>
 
 <script>window.navermap_authFailure = () => { document.getElementById('mapErr').hidden = false; };</script>
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=nbhyehsios"></script>
