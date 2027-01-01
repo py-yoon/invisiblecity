@@ -99,3 +99,11 @@
 - amorepacific-mizium-yongin: architect 의 '김종규' 참여, designStory·award 의 '제34회 한국건축가협회상' 수상은 웹에서 확인하지 못해 글에 쓰지 않았다.
 - sayuwon-soyoheon-sodae: yearBuilt 2017, periodDetail '소요헌 2017년, 소대 2019년 준공' 은 웹에서 확인하지 못했다. 주소 '치산효령로 1176' 도 확인하지 못했다.
 - anyang-pavilion-siza: '아시아 최초 완공작' 은 경기일보 한 곳의 보도로만 확인돼 글에서는 출처를 밝혀 썼다.
+
+## 국내-건축가-김석철
+
+지도·건축가 데이터 확인 메모 (2027-01-01)
+- architects.ts kim-seok-chul awards "보관문화훈장", "한국건축가협회상": 웹에서 확인하지 못해 본문에 쓰지 않았다. 확인된 수상은 한국건축문화상 건설교통부장관상(연도 원문 확인 필요).
+- architects.ts bio·representativeWorksInKorea "한국종합무역센터(COEX)": 김석철 설계인지 웹에서 확인하지 못해 본문에 쓰지 않았다.
+- architectures.ts seoul-arts-center-operahouse: 개관 연도(1988·1990·1993)와 1984년 기공은 웹과 일치한다.
+- architectures.ts 에 김석철 건물은 한 곳뿐이라 3~5곳을 고르지 못했다.
